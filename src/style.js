@@ -13,7 +13,13 @@ export function stylePrompts(text, name) {
 /** 模型输出不可信：只留这些字段，并限制长度。 */
 export function normalizeStyle(raw, preferredName = '') {
   const text = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '')
-  const list = (value, count, max) => (Array.isArray(value) ? value.filter(row => typeof row === 'string' && row.trim()).slice(0, count).map(row => row.trim().slice(0, max)) : [])
+  const list = (value, count, max) =>
+    Array.isArray(value)
+      ? value
+          .filter((row) => typeof row === 'string' && row.trim())
+          .slice(0, count)
+          .map((row) => row.trim().slice(0, max))
+      : []
   return {
     name: text(preferredName, 20) || text(raw?.name, 20) || tr('未命名风格'),
     summary: text(raw?.summary, 80),
@@ -35,9 +41,48 @@ export function styleToVoice(style) {
   if (!style) return ''
   // 这段也会写进导出的 Skill 文件，英文界面时用英文标签
   const en = currentLang() === 'en'
-  const [overall, tone, sentences, opening, structure, logic, story, flow, words, avoid, samples, sep] = en
-    ? ['Overall: ', 'Tone: ', 'Sentences: ', 'Opening: ', 'Structure: ', 'Reasoning: ', 'Storytelling: ', 'Transitions: ', 'Go-to words: ', 'Never: ', 'Sample lines (learn the rhythm, do not copy):', ', ']
-    : ['整体：', '语气：', '句式：', '开头：', '结构：', '逻辑：', '讲述：', '衔接：', '常用词：', '绝不要：', '样句（学节奏，不要照抄）：', '、']
+  const [
+    overall,
+    tone,
+    sentences,
+    opening,
+    structure,
+    logic,
+    story,
+    flow,
+    words,
+    avoid,
+    samples,
+    sep,
+  ] = en
+    ? [
+        'Overall: ',
+        'Tone: ',
+        'Sentences: ',
+        'Opening: ',
+        'Structure: ',
+        'Reasoning: ',
+        'Storytelling: ',
+        'Transitions: ',
+        'Go-to words: ',
+        'Never: ',
+        'Sample lines (learn the rhythm, do not copy):',
+        ', ',
+      ]
+    : [
+        '整体：',
+        '语气：',
+        '句式：',
+        '开头：',
+        '结构：',
+        '逻辑：',
+        '讲述：',
+        '衔接：',
+        '常用词：',
+        '绝不要：',
+        '样句（学节奏，不要照抄）：',
+        '、',
+      ]
   const lines = [
     style.summary && `${overall}${style.summary}`,
     style.tone && `${tone}${style.tone}`,
@@ -49,13 +94,13 @@ export function styleToVoice(style) {
     style.flow && `${flow}${style.flow}`,
     style.words?.length && `${words}${style.words.join(sep)}`,
     style.avoid?.length && `${avoid}${style.avoid.join(sep)}`,
-    style.samples?.length && `${samples}\n${style.samples.map(row => `- ${row}`).join('\n')}`,
+    style.samples?.length && `${samples}\n${style.samples.map((row) => `- ${row}`).join('\n')}`,
   ]
   return lines.filter(Boolean).join('\n')
 }
 
 export function activeStyle(state) {
-  return state.styles?.find(row => row.id === state.activeStyleId) ?? null
+  return state.styles?.find((row) => row.id === state.activeStyleId) ?? null
 }
 
 /** 提炼风格时留下的一段原文。风格卡是转述，原文才带着真正的断句和口癖。 */

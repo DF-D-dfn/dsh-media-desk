@@ -15,7 +15,9 @@ function fresh() {
 }
 
 async function fetchVersion() {
-  const res = await fetch('media-desk/version', { headers: { 'x-media-desk-lang': document.documentElement.lang || 'zh' } })
+  const res = await fetch('media-desk/version', {
+    headers: { 'x-media-desk-lang': document.documentElement.lang || 'zh' },
+  })
   if (!res.ok) throw new Error(`version ${res.status}`)
   return res.json()
 }
@@ -25,9 +27,15 @@ export async function readVersionInfo() {
   if (fresh()) return cache
   if (!inflight) {
     inflight = fetchVersion()
-      .then(info => { cache = { ...info, at: Date.now() } })
-      .catch(() => { if (cache) cache = { ...cache, at: Date.now(), failed: true } })
-      .finally(() => { inflight = null })
+      .then((info) => {
+        cache = { ...info, at: Date.now() }
+      })
+      .catch(() => {
+        if (cache) cache = { ...cache, at: Date.now(), failed: true }
+      })
+      .finally(() => {
+        inflight = null
+      })
   }
   await inflight
   return cache
@@ -50,7 +58,10 @@ export function useVersionInfo() {
       }
     }
     tick()
-    return () => { alive = false; if (timer) clearTimeout(timer) }
+    return () => {
+      alive = false
+      if (timer) clearTimeout(timer)
+    }
   }, [])
   return info
 }

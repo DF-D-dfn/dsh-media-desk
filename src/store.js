@@ -8,18 +8,20 @@ import { buildSeed, migrateState } from './seed.js'
 const MAX_UNDO = 30
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
-const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value)
-const keyed = list => list.every(row => isObject(row) && typeof row.id === 'string')
+const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+const keyed = (list) => list.every((row) => isObject(row) && typeof row.id === 'string')
 
 function revertList(before, after, current) {
-  const was = new Map(before.map(row => [row.id, row]))
-  const now = new Map(after.map(row => [row.id, row]))
+  const was = new Map(before.map((row) => [row.id, row]))
+  const now = new Map(after.map((row) => [row.id, row]))
   // 这一步新增的行撤掉，两边都有的行逐字段撤回，其余（之后才加的）原样保留
   const result = current
-    .filter(row => !(now.has(row.id) && !was.has(row.id)))
-    .map(row => (was.has(row.id) && now.has(row.id) ? revertChange(was.get(row.id), now.get(row.id), row) : row))
+    .filter((row) => !(now.has(row.id) && !was.has(row.id)))
+    .map((row) =>
+      was.has(row.id) && now.has(row.id) ? revertChange(was.get(row.id), now.get(row.id), row) : row
+    )
   // 这一步删掉的行放回原来的位置
-  const present = new Set(result.map(row => row.id))
+  const present = new Set(result.map((row) => row.id))
   before.forEach((row, index) => {
     if (now.has(row.id) || present.has(row.id)) return
     result.splice(Math.min(index, result.length), 0, structuredClone(row))
@@ -49,8 +51,10 @@ export function revertChange(before, after, current) {
     return result
   }
   if (Array.isArray(before) && Array.isArray(after) && Array.isArray(current)) {
-    if (keyed(before) && keyed(after) && keyed(current) && (before.length || after.length)) return revertList(before, after, current)
-    if (before.length === after.length && after.length === current.length) return current.map((row, index) => revertChange(before[index], after[index], row))
+    if (keyed(before) && keyed(after) && keyed(current) && (before.length || after.length))
+      return revertList(before, after, current)
+    if (before.length === after.length && after.length === current.length)
+      return current.map((row, index) => revertChange(before[index], after[index], row))
   }
   // 之后又被改过且无法逐项合并时，保留现在的值
   return current

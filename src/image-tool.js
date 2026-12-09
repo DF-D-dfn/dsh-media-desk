@@ -14,15 +14,25 @@ const MAX_BYTES = 40_000_000
 /** 只检查公共注册/执行接口，不发请求。别名优先；还须由默认执行器声明可直接调用。 */
 export function imageTool(ctx) {
   const tools = ctx.get('tools')
-  if (typeof tools?.executable !== 'function' || typeof tools?.execute !== 'function' || typeof tools?.selectExecutor !== 'function') return null
+  if (
+    typeof tools?.executable !== 'function' ||
+    typeof tools?.execute !== 'function' ||
+    typeof tools?.selectExecutor !== 'function'
+  )
+    return null
   try {
     const executor = tools.selectExecutor()
     if (typeof executor?.describe !== 'function') return null
     for (const name of NAMES) {
       const definition = tools.executable(name)
-      if (definition?.parameters?.properties?.prompt?.type !== 'string' || definition?.output?.schema?.properties?.paths?.type !== 'array') continue
+      if (
+        definition?.parameters?.properties?.prompt?.type !== 'string' ||
+        definition?.output?.schema?.properties?.paths?.type !== 'array'
+      )
+        continue
       // PTC 只公布 run_code；不调用生图探测，不绕过默认执行器去执行工具体。
-      if (executor.describe([definition])?.schemas?.some(schema => schema.name === name)) return { tools, name }
+      if (executor.describe([definition])?.schemas?.some((schema) => schema.name === name))
+        return { tools, name }
     }
   } catch {
     // 执行器卸载/不可用时不影响原有 HTTP 功能；调用前仍会重新检测。
@@ -32,11 +42,13 @@ export function imageTool(ctx) {
 
 /** 只导入订阅插件生图目录下的普通图片，不把工具返回的任意路径变成文件读取接口。 */
 async function readGeneratedImage(path, signal) {
-  if (typeof path !== 'string' || !isAbsolute(path)) throw new Error(tr('生图工具返回的图片路径无效'))
+  if (typeof path !== 'string' || !isAbsolute(path))
+    throw new Error(tr('生图工具返回的图片路径无效'))
   const root = await realpath(join(dshHome(), 'plugins', 'subscriptions', 'images'))
   const file = await realpath(path)
   const rel = relative(root, file)
-  if (!rel || rel === '..' || rel.startsWith('../') || rel.startsWith('..\\') || isAbsolute(rel)) throw new Error(tr('生图工具返回的图片路径无效'))
+  if (!rel || rel === '..' || rel.startsWith('../') || rel.startsWith('..\\') || isAbsolute(rel))
+    throw new Error(tr('生图工具返回的图片路径无效'))
   const handle = await open(file, 'r')
   try {
     const info = await handle.stat()
@@ -62,7 +74,10 @@ async function readGeneratedImage(path, signal) {
 export async function generateToolImage(ctx, image, prompt, { signal } = {}) {
   try {
     const selected = imageTool(ctx)
-    if (!selected) throw new Error(tr('未找到订阅生图工具，或默认执行器不支持直接调用；请检查插件和执行器后刷新工作台'))
+    if (!selected)
+      throw new Error(
+        tr('未找到订阅生图工具，或默认执行器不支持直接调用；请检查插件和执行器后刷新工作台')
+      )
     const args = { prompt }
     if (image.toolSize !== undefined && image.toolSize !== '') {
       if (!SIZES.includes(image.toolSize)) throw new Error(tr('订阅生图工具不支持这个尺寸'))
@@ -77,19 +92,27 @@ export async function generateToolImage(ctx, image, prompt, { signal } = {}) {
     combined.throwIfAborted()
     const id = `media-desk:${randomUUID()}`
     // 工作台是独立服务，无聊天 Agent、伪造会话或日志；全局执行策略仍由宿主管理。
-    const batch = await selected.tools.execute({ calls: [{ type: 'tool-call', id, name: selected.name, arguments: JSON.stringify(args) }], signal: combined })
+    const batch = await selected.tools.execute({
+      calls: [{ type: 'tool-call', id, name: selected.name, arguments: JSON.stringify(args) }],
+      signal: combined,
+    })
     combined.throwIfAborted()
-    const result = batch.results?.find(entry => entry.callId === id)?.result
+    const result = batch.results?.find((entry) => entry.callId === id)?.result
     if (result?.isError) {
-      if (result.error?.info?.code === 'UNKNOWN_TOOL') throw new Error(tr('当前工具执行器不支持直接生图调用，请使用原生工具执行器或 HTTP 生图'))
-      throw new Error(tr('生图工具失败：{reason}', { reason: String(result.error?.message ?? '').slice(0, 500) }))
+      if (result.error?.info?.code === 'UNKNOWN_TOOL')
+        throw new Error(tr('当前工具执行器不支持直接生图调用，请使用原生工具执行器或 HTTP 生图'))
+      throw new Error(
+        tr('生图工具失败：{reason}', { reason: String(result.error?.message ?? '').slice(0, 500) })
+      )
     }
     const path = result?.value?.paths?.[0]
     if (result?.isError !== false || !path) throw new Error(tr('生图工具没有返回图片'))
     return await readGeneratedImage(path, combined)
   } catch (error) {
     // 不叠加工作台的限流重试：账号切换/刷新已由工具处理，避免重复消耗额度。
-    const failure = new Error(error instanceof Error ? error.message : String(error), { cause: error })
+    const failure = new Error(error instanceof Error ? error.message : String(error), {
+      cause: error,
+    })
     failure.name = error instanceof Error ? error.name : 'Error'
     failure.permanent = true
     throw failure

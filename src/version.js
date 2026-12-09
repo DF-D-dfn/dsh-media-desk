@@ -17,7 +17,9 @@ const CHANNEL_RANK = { alpha: 1, beta: 2, rc: 3 }
 /** 解析 x.y.z 或 x.y.z-rc.n；解析不了返回 null。 */
 export function parseVersion(text) {
   if (typeof text !== 'string') return null
-  const found = /^v?(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta|rc)(?:\.(\d+))?)?(?:\+[0-9a-z.-]+)?$/i.exec(text.trim())
+  const found = /^v?(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta|rc)(?:\.(\d+))?)?(?:\+[0-9a-z.-]+)?$/i.exec(
+    text.trim()
+  )
   if (!found) return null
   return {
     major: Number(found[1]),
@@ -55,7 +57,10 @@ async function fetchVersion(url, fetchImpl) {
   const abort = new AbortController()
   const timer = setTimeout(() => abort.abort(), FETCH_TIMEOUT_MS)
   try {
-    const res = await fetchImpl(url, { signal: abort.signal, headers: { accept: 'application/json' } })
+    const res = await fetchImpl(url, {
+      signal: abort.signal,
+      headers: { accept: 'application/json' },
+    })
     if (!res.ok) return null
     const body = await res.json()
     return typeof body?.version === 'string' ? body.version : null
@@ -104,7 +109,10 @@ export function createVersionCheck({ fetchImpl = fetch, now = Date.now } = {}) {
 
   async function read() {
     if (stale()) {
-      if (!inflight) inflight = refresh().finally(() => { inflight = null })
+      if (!inflight)
+        inflight = refresh().finally(() => {
+          inflight = null
+        })
       await inflight
     }
     return snapshot()

@@ -5,11 +5,16 @@ export const PAGES = {
   '图片 API': 'Image API',
   'DSH 生成工具': 'DSH generation tools',
   工具默认: 'Tool default',
-  '试画和生成图片会消耗订阅账号的生图额度。': 'Test images and image generation consume your subscription account’s image quota.',
-  '已检测到生图工具；账号登录和额度以试画结果为准。': 'Image tool detected. Use the test image to check sign-in and quota.',
-  '未找到订阅生图工具，或默认执行器不支持直接调用；请检查插件和执行器后刷新工作台。': 'No subscription image tool found, or the default executor does not support direct calls. Check the plugin and executor, then refresh Media Desk.',
-  '复用插件接入 DSH 的订阅生图能力。例如，插件已让你通过 ChatGPT（GPT）订阅在 DSH 中生成图片，工作台就可复用，无需另填图片 API Key。其他国内外服务的订阅也需由插件接入生图功能，并在工作台适配范围内；仅登录订阅或接入聊天模型并不代表支持生图。': 'Reuse subscription image generation made available to DSH by a plugin. For example, if a plugin lets you generate images in DSH with a ChatGPT (GPT) subscription, Media Desk can reuse that capability without a separate image API key. Subscriptions from other services also require plugin-provided image generation supported by Media Desk; signing in or connecting a chat model alone does not enable it.',
-  '当前适配 dsh-plugin-subscriptions。使用的服务、账号及回退规则由该插件决定，工作台不会自动切换到图片 API。': 'Currently supports dsh-plugin-subscriptions. That plugin controls service and account selection and fallback; Media Desk never switches to the image API automatically.',
+  '试画和生成图片会消耗订阅账号的生图额度。':
+    'Test images and image generation consume your subscription account’s image quota.',
+  '已检测到生图工具；账号登录和额度以试画结果为准。':
+    'Image tool detected. Use the test image to check sign-in and quota.',
+  '未找到订阅生图工具，或默认执行器不支持直接调用；请检查插件和执行器后刷新工作台。':
+    'No subscription image tool found, or the default executor does not support direct calls. Check the plugin and executor, then refresh Media Desk.',
+  '复用插件接入 DSH 的订阅生图能力。例如，插件已让你通过 ChatGPT（GPT）订阅在 DSH 中生成图片，工作台就可复用，无需另填图片 API Key。其他国内外服务的订阅也需由插件接入生图功能，并在工作台适配范围内；仅登录订阅或接入聊天模型并不代表支持生图。':
+    'Reuse subscription image generation made available to DSH by a plugin. For example, if a plugin lets you generate images in DSH with a ChatGPT (GPT) subscription, Media Desk can reuse that capability without a separate image API key. Subscriptions from other services also require plugin-provided image generation supported by Media Desk; signing in or connecting a chat model alone does not enable it.',
+  '当前适配 dsh-plugin-subscriptions。使用的服务、账号及回退规则由该插件决定，工作台不会自动切换到图片 API。':
+    'Currently supports dsh-plugin-subscriptions. That plugin controls service and account selection and fallback; Media Desk never switches to the image API automatically.',
 
   // 共用的表：状态、类型、平台、风格分类（util.js）
   灵感: 'Idea',
@@ -63,7 +68,8 @@ export const PAGES = {
   '关于{label}「{quote}」：{text}': 'About {label} “{quote}”: {text}',
   '关于{label}：{text}': 'About {label}: {text}',
   '已保存到 {path}': 'Saved to {path}',
-  '已保存到 {path}。你在文件夹里改过的稿子另存成了 {names}': 'Saved to {path}. Your edited copy was kept as {names}',
+  '已保存到 {path}。你在文件夹里改过的稿子另存成了 {names}':
+    'Saved to {path}. Your edited copy was kept as {names}',
   已收藏到灵感墙: 'Saved to the idea wall',
   上传失败: 'Upload failed',
   '收藏 {title}': 'Save {title}',
@@ -75,7 +81,8 @@ export const PAGES = {
   '风格提炼好了，之后就按它写': 'Style learned. New drafts will use it',
   '，花费 ${cost}': ' · ${cost}',
   '读到 {name} 的 1 条内容，新增 {added} 条': 'Imported 1 post from {name} ({added} new)',
-  '读到 {name} 的 {count} 条内容，新增 {added} 条': 'Imported {count} posts from {name} ({added} new)',
+  '读到 {name} 的 {count} 条内容，新增 {added} 条':
+    'Imported {count} posts from {name} ({added} new)',
   '{what}{spent}。风格没提炼成：{error}': '{what}{spent}. Couldn’t learn the style: {error}',
   '{what}，已提炼成风格{spent}': '{what}. Style learned{spent}',
   '从数据里提炼出 1 条新规则，等你确认': 'Found 1 new rule for you to review',
@@ -103,7 +110,8 @@ export const PAGES = {
   录入数据: 'Add stats',
   '粘贴 CSV 数据': 'Paste CSV',
   导入: 'Import',
-  '每行一条：日期,平台,阅读,点赞,评论,转发,收藏': 'One row per post: date, platform, views, likes, comments, shares, saves',
+  '每行一条：日期,平台,阅读,点赞,评论,转发,收藏':
+    'One row per post: date, platform, views, likes, comments, shares, saves',
   '2026-10-30,公众号,3200,120,18,40,66': '2026-10-30,WeChat,3200,120,18,40,66',
   '导入 1 条数据': 'Imported 1 row',
   '导入 {n} 条数据': 'Imported {n} rows',
@@ -128,7 +136,8 @@ export const PAGES = {
   每日播放: 'Daily views',
   每日互动: 'Daily engagement',
   导入的内容按发布日记累计数: 'Imported posts show running totals on their publish day',
-  '，{n} 条重复的手动数据没有再算一遍': '; {n} manual entries for the same posts are not counted twice',
+  '，{n} 条重复的手动数据没有再算一遍':
+    '; {n} manual entries for the same posts are not counted twice',
   显示方式: 'View',
   图: 'Chart',
   表: 'Table',
@@ -137,7 +146,8 @@ export const PAGES = {
   平台分布: 'By platform',
   各平台播放: 'Views by platform',
   各平台互动: 'Engagement by platform',
-  '{platform}：{views} 播放，{likes} 赞，{saves} 收藏': '{platform}: {views} views, {likes} likes, {saves} saves',
+  '{platform}：{views} 播放，{likes} 赞，{saves} 收藏':
+    '{platform}: {views} views, {likes} likes, {saves} saves',
   '{platform}：{likes} 赞，{saves} 收藏': '{platform}: {likes} likes, {saves} saves',
   表现最好的内容: 'Top pieces',
   '{likes} 赞 · {saves} 收藏': '{likes} likes · {saves} saves',
@@ -145,16 +155,20 @@ export const PAGES = {
   重新分析: 'Analyze again',
   '启用规则「{name}」': 'Turn on rule “{name}”',
   写进规则: 'Add to rules',
-  '点「重新分析」，从现有数据里找出值得坚持的做法。': 'Click Analyze again to find what’s working in your data.',
+  '点「重新分析」，从现有数据里找出值得坚持的做法。':
+    'Click Analyze again to find what’s working in your data.',
 
   // 风格（style.jsx）
   添加我的风格: 'Add my style',
   贴内容: 'Paste posts',
   贴链接: 'Paste links',
   内容: 'Content',
-  '贴几篇你写过的稿子，越多越准。': 'Paste a few posts you’ve written. The more you add, the better the match.',
-  '你自己发过的内容链接\n一行一个，最多 5 个': 'Links to posts you published\nOne per line, up to 5',
-  '只读公开页面。小红书、抖音、B 站和 TikTok、Instagram、X 要登录才能看，': 'Only public pages can be read. Social platforms like TikTok, Instagram and X require sign-in, so ',
+  '贴几篇你写过的稿子，越多越准。':
+    'Paste a few posts you’ve written. The more you add, the better the match.',
+  '你自己发过的内容链接\n一行一个，最多 5 个':
+    'Links to posts you published\nOne per line, up to 5',
+  '只读公开页面。小红书、抖音、B 站和 TikTok、Instagram、X 要登录才能看，':
+    'Only public pages can be read. Social platforms like TikTok, Instagram and X require sign-in, so ',
   改用导入账号: 'import your account instead',
   '名字（可选）': 'Name (optional)',
   比如我的口播风格: 'e.g. My voiceover style',
@@ -197,14 +211,16 @@ export const PAGES = {
   每种风格都会遵守: 'Applied to every style',
   从数据中学习: 'Learn from data',
   '导出为 Skill': 'Export as skill',
-  '在对话里说「以后标题都不要超过 20 个字」，这里就会多一条。': 'Tell the assistant “From now on, keep titles under 10 words” and a rule shows up here.',
+  '在对话里说「以后标题都不要超过 20 个字」，这里就会多一条。':
+    'Tell the assistant “From now on, keep titles under 10 words” and a rule shows up here.',
 
   // 导入账号（connect.jsx）
   'monid keys add -k 你的密钥 -l main': 'monid keys add -k YOUR_KEY -l main',
   已复制: 'Copied',
   '复制失败：{error}': 'Couldn’t copy: {error}',
   复制: 'Copy',
-  '小红书、抖音、B 站、TikTok、Instagram 和 X 的数据要通过 Monid 读取。它是第三方数据服务，按次收费，一个账号大约几分钱。': 'TikTok, Instagram, X, RedNote, Douyin and Bilibili data comes through Monid, a third-party data service that charges per request. Importing an account usually costs a few cents.',
+  '小红书、抖音、B 站、TikTok、Instagram 和 X 的数据要通过 Monid 读取。它是第三方数据服务，按次收费，一个账号大约几分钱。':
+    'TikTok, Instagram, X, RedNote, Douyin and Bilibili data comes through Monid, a third-party data service that charges per request. Importing an account usually costs a few cents.',
   '把这句话发给 DeepSeek Harness 的新会话': 'Send this to a new DeepSeek Harness session',
   '它会帮你装好 Monid。': 'It will install Monid for you.',
   复制安装指令: 'Copy install command',
@@ -217,9 +233,12 @@ export const PAGES = {
   '正在检查…': 'Checking…',
   '我装好了，检查一下': 'Done, check again',
   你的账号主页链接: 'Your profile link',
-  '小红书、抖音、B 站、TikTok、Instagram 或 X 的主页链接，App 分享出来的文字也可以': 'A TikTok, Instagram, X, RedNote, Douyin or Bilibili profile link. Text copied from the app’s Share button works too.',
-  '请只抓自己的账号。会读取最近 20 条公开内容和互动数据，放进内容和复盘，并提炼成你的风格。': 'Only import accounts you own. We’ll read your latest 20 public posts and their engagement, add them to Content and Insights, and learn your style from them.',
-  '链接会发给 Monid 和它的数据服务商。只能读到公开内容，后台才有的数据（如小红书和抖音的播放量）读不到。': 'Your link is sent to Monid and its data providers. Only public data is available, so dashboard-only stats like RedNote and Douyin views can’t be read.',
+  '小红书、抖音、B 站、TikTok、Instagram 或 X 的主页链接，App 分享出来的文字也可以':
+    'A TikTok, Instagram, X, RedNote, Douyin or Bilibili profile link. Text copied from the app’s Share button works too.',
+  '请只抓自己的账号。会读取最近 20 条公开内容和互动数据，放进内容和复盘，并提炼成你的风格。':
+    'Only import accounts you own. We’ll read your latest 20 public posts and their engagement, add them to Content and Insights, and learn your style from them.',
+  '链接会发给 Monid 和它的数据服务商。只能读到公开内容，后台才有的数据（如小红书和抖音的播放量）读不到。':
+    'Your link is sent to Monid and its data providers. Only public data is available, so dashboard-only stats like RedNote and Douyin views can’t be read.',
   'Monid 余额 ${value}': 'Monid balance ${value}',
   'Monid 已连接': 'Monid connected',
   '正在导入和提炼…': 'Importing…',
@@ -239,22 +258,27 @@ export const PAGES = {
   语言: 'Language',
   成稿保存到: 'Save drafts to',
   生图模型: 'Image model',
-  '支持 OpenAI 兼容图片接口（/images/generations），以及阿里云百炼的千问同步接口和万相异步接口。': 'Works with OpenAI-compatible image APIs (/images/generations), plus Alibaba Bailian Qwen sync and Wan async endpoints.',
+  '支持 OpenAI 兼容图片接口（/images/generations），以及阿里云百炼的千问同步接口和万相异步接口。':
+    'Works with OpenAI-compatible image APIs (/images/generations), plus Alibaba Bailian Qwen sync and Wan async endpoints.',
   接口地址: 'Endpoint',
   接口协议: 'API protocol',
   'OpenAI 兼容': 'OpenAI compatible',
   阿里云百炼: 'Alibaba Bailian',
   '百炼 Token Plan': 'Bailian Token Plan',
   '百炼万相（异步）': 'Bailian Wan (async)',
-  '会转成百炼的 宽*高 格式；留空由模型自动选择。': 'Converted to Bailian’s width*height format. Leave empty to let the model choose.',
-  '附加参数会并入百炼请求的 parameters。': 'Extra parameters are merged into the Bailian request parameters.',
-  '附加参数会并入 parameters；negative_prompt 会放进 input。': 'Extra parameters are merged into parameters; negative_prompt goes into input.',
+  '会转成百炼的 宽*高 格式；留空由模型自动选择。':
+    'Converted to Bailian’s width*height format. Leave empty to let the model choose.',
+  '附加参数会并入百炼请求的 parameters。':
+    'Extra parameters are merged into the Bailian request parameters.',
+  '附加参数会并入 parameters；negative_prompt 会放进 input。':
+    'Extra parameters are merged into parameters; negative_prompt goes into input.',
   模型: 'Model',
   模型名称: 'Model name',
   密钥: 'API key',
   '（已保存，末四位 {hint}）': ' (saved, ends in {hint})',
   留空表示不修改: 'Leave blank to keep the current key',
-  '只保存在这台电脑上，不会写进内容数据，也不会被打包或发给模型。': 'Stored only on this computer. Never saved with your content, bundled, or sent to the model.',
+  '只保存在这台电脑上，不会写进内容数据，也不会被打包或发给模型。':
+    'Stored only on this computer. Never saved with your content, bundled, or sent to the model.',
   配图数量: 'Images',
   分镜格数: 'Storyboard frames',
   成稿时默认: 'New drafts by default',
@@ -291,7 +315,8 @@ export const PAGES = {
   取消排期: 'Unschedule',
   拖到日历上: 'Drag to the calendar',
   已成稿: 'Drafted',
-  '记下灵感或做好稿子后，从这里拖到日历上。': 'Add an idea or finish a draft, then drag it onto the calendar.',
+  '记下灵感或做好稿子后，从这里拖到日历上。':
+    'Add an idea or finish a draft, then drag it onto the calendar.',
 
   // 内容（content.jsx）
   修改状态: 'Change status',

@@ -6,7 +6,11 @@ const current = new AsyncLocalStorage()
 
 /** 把请求头里的语言规整成 'zh' 或 'en'。 */
 export function normalizeLang(value) {
-  return String(value ?? '').toLowerCase().startsWith('en') ? 'en' : 'zh'
+  return String(value ?? '')
+    .toLowerCase()
+    .startsWith('en')
+    ? 'en'
+    : 'zh'
 }
 
 /** 在指定语言下运行 fn，里面的 tr() 和模型提示词都按这个语言来。 */
@@ -27,7 +31,11 @@ export function currentLang() {
  */
 export function tr(zh, vars) {
   const text = currentLang() === 'en' ? (EN[zh] ?? zh) : zh
-  return vars ? text.replace(/\{(\w+)\}/g, (match, key) => (vars[key] === undefined ? match : String(vars[key]))) : text
+  return vars
+    ? text.replace(/\{(\w+)\}/g, (match, key) =>
+        vars[key] === undefined ? match : String(vars[key])
+      )
+    : text
 }
 
 /** 英文界面时追加到系统提示词末尾，让模型用英文写所有给人看的内容。 */
@@ -44,7 +52,17 @@ export function byLang(zh, en) {
   return currentLang() === 'en' ? en : zh
 }
 
-const PLATFORM_EN = { 公众号: 'WeChat', 小红书: 'RedNote', 抖音: 'Douyin', B站: 'Bilibili', 视频号: 'WeChat Channels', TikTok: 'TikTok', Instagram: 'Instagram', YouTube: 'YouTube', X: 'X' }
+const PLATFORM_EN = {
+  公众号: 'WeChat',
+  小红书: 'RedNote',
+  抖音: 'Douyin',
+  B站: 'Bilibili',
+  视频号: 'WeChat Channels',
+  TikTok: 'TikTok',
+  Instagram: 'Instagram',
+  YouTube: 'YouTube',
+  X: 'X',
+}
 
 /** 平台在数据里一直是中文值；拼进给人看的句子时按当前语言显示。 */
 export function platformName(platform) {

@@ -17,10 +17,12 @@ const PATHS = {
   wall: 'M4 4h7v10H4zM13 4h7v6h-7zM4 16h7v4H4zM13 12h7v8h-7z',
   list: 'M4 6h16M4 12h16M4 18h16',
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20c.8-3.4 3.6-5.5 7-5.5s6.2 2.1 7 5.5',
-  spark: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z',
+  spark:
+    'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z',
   pen: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',
   film: 'M4 5h16v14H4zM8 5v14M16 5v14M4 9.5h4M4 14.5h4M16 9.5h4M16 14.5h4',
-  branch: 'M6 4v8a4 4 0 0 0 4 4h6M6 4a2 2 0 1 0 0 .01M18 16a2 2 0 1 0 0 .01M6 12a4 4 0 0 1 4-4h6M18 8a2 2 0 1 0 0 .01',
+  branch:
+    'M6 4v8a4 4 0 0 0 4 4h6M6 4a2 2 0 1 0 0 .01M18 16a2 2 0 1 0 0 .01M6 12a4 4 0 0 1 4-4h6M18 8a2 2 0 1 0 0 .01',
   trash: 'M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13',
   pin: 'M9 4h6l-1 6 3 3v2H7v-2l3-3zM12 15v5',
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
@@ -49,15 +51,41 @@ const PATHS = {
 
 export function Icon({ name, size = 16, fill = false, stroke = 1.6 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill={fill ? 'currentColor' : 'none'} stroke={fill ? 'none' : 'currentColor'} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill={fill ? 'currentColor' : 'none'}
+      stroke={fill ? 'none' : 'currentColor'}
+      strokeWidth={stroke}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d={PATHS[name]} />
     </svg>
   )
 }
 
-export function IconButton({ icon, label, onClick, active, tone, size = 16, className = '', ...rest }) {
+export function IconButton({
+  icon,
+  label,
+  onClick,
+  active,
+  tone,
+  size = 16,
+  className = '',
+  ...rest
+}) {
   return (
-    <button type="button" className={`md-icon-btn ${active ? 'is-active' : ''} ${tone ? `is-${tone}` : ''} ${className}`} aria-label={label} title={label} onClick={onClick} {...rest}>
+    <button
+      type="button"
+      className={`md-icon-btn ${active ? 'is-active' : ''} ${tone ? `is-${tone}` : ''} ${className}`}
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      {...rest}
+    >
       <Icon name={icon} size={size} />
     </button>
   )
@@ -66,8 +94,16 @@ export function IconButton({ icon, label, onClick, active, tone, size = 16, clas
 export function Segmented({ value, options, onChange, label }) {
   return (
     <div className="md-seg" role="radiogroup" aria-label={label}>
-      {options.map(option => (
-        <button key={option.value} type="button" role="radio" aria-checked={value === option.value} className={value === option.value ? 'is-on' : ''} onClick={() => onChange(option.value)} title={option.title ?? option.label}>
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          role="radio"
+          aria-checked={value === option.value}
+          className={value === option.value ? 'is-on' : ''}
+          onClick={() => onChange(option.value)}
+          title={option.title ?? option.label}
+        >
           {option.icon ? <Icon name={option.icon} size={15} /> : null}
           {option.label ? <span>{option.label}</span> : null}
         </button>
@@ -90,12 +126,28 @@ export function Dialog({ title, onClose, children, width = 440 }) {
     }
     window.addEventListener('keydown', onKey, true)
     const body = ref.current
-    ;(body?.querySelector('.md-dialog-head ~ * input, .md-dialog-head ~ * textarea, .md-dialog-head ~ * select') ?? body?.querySelector('.md-dialog-head ~ * button'))?.focus()
+    ;(
+      body?.querySelector(
+        '.md-dialog-head ~ * input, .md-dialog-head ~ * textarea, .md-dialog-head ~ * select'
+      ) ?? body?.querySelector('.md-dialog-head ~ * button')
+    )?.focus()
     return () => window.removeEventListener('keydown', onKey, true)
   }, [])
   return (
-    <div className="md-dialog-mask" onPointerDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
-      <div className="md-dialog" role="dialog" aria-modal="true" aria-label={title} style={{ width }} ref={ref}>
+    <div
+      className="md-dialog-mask"
+      onPointerDown={(event) => {
+        if (event.target === event.currentTarget) onClose()
+      }}
+    >
+      <div
+        className="md-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        style={{ width }}
+        ref={ref}
+      >
         <div className="md-dialog-head">
           <h2>{title}</h2>
           <IconButton icon="close" label={t('关闭')} onClick={onClose} />
@@ -108,7 +160,7 @@ export function Dialog({ title, onClose, children, width = 440 }) {
 
 /** 字段驱动的通用编辑框，风格、规则和数据都用它。 */
 export function FormDialog() {
-  const dialog = useDesk(s => s.dialog)
+  const dialog = useDesk((s) => s.dialog)
   const [values, setValues] = React.useState({})
   React.useEffect(() => {
     if (dialog) setValues(dialog.initial ?? {})
@@ -124,11 +176,20 @@ export function FormDialog() {
     <Dialog title={dialog.title} onClose={close}>
       <form onSubmit={submit} className="md-form">
         {dialog.fields.map((field) => {
-          if (field.type === 'hidden') return <p key={field.name} className="md-muted">{field.label}</p>
+          if (field.type === 'hidden')
+            return (
+              <p key={field.name} className="md-muted">
+                {field.label}
+              </p>
+            )
           if (field.type === 'checkbox') {
             return (
               <label key={field.name} className="md-check">
-                <input type="checkbox" checked={Boolean(values[field.name])} onChange={e => setValues(v => ({ ...v, [field.name]: e.target.checked }))} />
+                <input
+                  type="checkbox"
+                  checked={Boolean(values[field.name])}
+                  onChange={(e) => setValues((v) => ({ ...v, [field.name]: e.target.checked }))}
+                />
                 <span>{field.label}</span>
               </label>
             )
@@ -137,23 +198,58 @@ export function FormDialog() {
             <label key={field.name} className="md-field">
               <span>{field.label}</span>
               {field.type === 'textarea' ? (
-                <textarea rows={field.rows ?? 3} value={values[field.name] ?? ''} placeholder={field.placeholder} required={field.required} onChange={e => setValues(v => ({ ...v, [field.name]: e.target.value }))} />
+                <textarea
+                  rows={field.rows ?? 3}
+                  value={values[field.name] ?? ''}
+                  placeholder={field.placeholder}
+                  required={field.required}
+                  onChange={(e) => setValues((v) => ({ ...v, [field.name]: e.target.value }))}
+                />
               ) : field.type === 'select' ? (
-                <select value={values[field.name] ?? ''} required={field.required} onChange={e => setValues(v => ({ ...v, [field.name]: e.target.value }))}>
-                  {field.options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                <select
+                  value={values[field.name] ?? ''}
+                  required={field.required}
+                  onChange={(e) => setValues((v) => ({ ...v, [field.name]: e.target.value }))}
+                >
+                  {field.options.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
                 </select>
               ) : (
-                <input type={field.type ?? 'text'} value={values[field.name] ?? ''} placeholder={field.placeholder} required={field.required} onChange={e => setValues(v => ({ ...v, [field.name]: e.target.value }))} />
+                <input
+                  type={field.type ?? 'text'}
+                  value={values[field.name] ?? ''}
+                  placeholder={field.placeholder}
+                  required={field.required}
+                  onChange={(e) => setValues((v) => ({ ...v, [field.name]: e.target.value }))}
+                />
               )}
               {field.hint ? <small>{field.hint}</small> : null}
             </label>
           )
         })}
         <div className="md-form-foot">
-          {dialog.onDelete ? <button type="button" className="md-btn is-danger" onClick={() => { dialog.onDelete(); close() }}>{t('删除')}</button> : null}
+          {dialog.onDelete ? (
+            <button
+              type="button"
+              className="md-btn is-danger"
+              onClick={() => {
+                dialog.onDelete()
+                close()
+              }}
+            >
+              {t('删除')}
+            </button>
+          ) : null}
           <span style={{ flex: 1 }} />
-          <button type="button" className="md-btn" onClick={close}>{t('取消')}</button>
-          <button type="submit" className="md-btn is-primary">{dialog.submitLabel ?? t('保存')}</button>
+          <button type="button" className="md-btn" onClick={close}>
+            {t('取消')}
+          </button>
+          <button type="submit" className="md-btn is-primary">
+            {dialog.submitLabel ?? t('保存')}
+          </button>
         </div>
       </form>
     </Dialog>
@@ -161,13 +257,21 @@ export function FormDialog() {
 }
 
 export function Toast() {
-  const toast = useDesk(s => s.toast)
+  const toast = useDesk((s) => s.toast)
   if (!toast) return null
   return (
-    <div key={toast.key} className={`md-toast ${toast.error ? 'is-error' : ''}`} role={toast.error ? 'alert' : 'status'}>
+    <div
+      key={toast.key}
+      className={`md-toast ${toast.error ? 'is-error' : ''}`}
+      role={toast.error ? 'alert' : 'status'}
+    >
       {toast.undo ? <Icon name="check" size={14} /> : null}
       <span>{toast.text}</span>
-      {toast.undo ? <button type="button" onClick={undo}>{t('撤销')}</button> : null}
+      {toast.undo ? (
+        <button type="button" onClick={undo}>
+          {t('撤销')}
+        </button>
+      ) : null}
     </div>
   )
 }

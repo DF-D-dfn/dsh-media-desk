@@ -21,17 +21,28 @@ function isPrivateAddress(address) {
   }
   if (isIP(v4) !== 4) return false
   const [a, b] = v4.split('.').map(Number)
-  return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)
+  return (
+    a === 0 ||
+    a === 10 ||
+    a === 127 ||
+    (a === 100 && b >= 64 && b <= 127) ||
+    (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168)
+  )
 }
 
 /** 粘贴的链接可能来自任何地方，不能让它访问本机或内网服务。 */
 export async function assertPublicUrl(raw) {
   const url = new URL(raw)
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error(tr('只支持 http 和 https 链接'))
+  if (url.protocol !== 'http:' && url.protocol !== 'https:')
+    throw new Error(tr('只支持 http 和 https 链接'))
   const host = url.hostname.replace(/^\[|\]$/g, '')
-  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local')) throw new Error(tr('不能抓取本机地址'))
+  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local'))
+    throw new Error(tr('不能抓取本机地址'))
   const records = isIP(host) ? [{ address: host }] : await lookup(host, { all: true })
-  if (records.some(record => isPrivateAddress(record.address))) throw new Error(tr('不能抓取内网地址'))
+  if (records.some((record) => isPrivateAddress(record.address)))
+    throw new Error(tr('不能抓取内网地址'))
   return url
 }
 
@@ -46,16 +57,24 @@ function decodeEntities(text) {
 
 function meta(html, names) {
   for (const name of names) {
-    const a = new RegExp(`<meta[^>]+(?:property|name)=["']${name}["'][^>]*content=["']([^"']*)["']`, 'i').exec(html)
+    const a = new RegExp(
+      `<meta[^>]+(?:property|name)=["']${name}["'][^>]*content=["']([^"']*)["']`,
+      'i'
+    ).exec(html)
     if (a?.[1]) return decodeEntities(a[1])
-    const b = new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name)=["']${name}["']`, 'i').exec(html)
+    const b = new RegExp(
+      `<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name)=["']${name}["']`,
+      'i'
+    ).exec(html)
     if (b?.[1]) return decodeEntities(b[1])
   }
   return null
 }
 
 function followerHint(text) {
-  const m = /([\d.,]+)\s*(万|千|k|K|m|M)?\s*(?:粉丝|关注者|followers)/.exec(text) ?? /(?:粉丝|followers)[^\d]{0,6}([\d.,]+)\s*(万|千|k|K|m|M)?/.exec(text)
+  const m =
+    /([\d.,]+)\s*(万|千|k|K|m|M)?\s*(?:粉丝|关注者|followers)/.exec(text) ??
+    /(?:粉丝|followers)[^\d]{0,6}([\d.,]+)\s*(万|千|k|K|m|M)?/.exec(text)
   if (!m) return null
   const unit = { 万: 1e4, 千: 1e3, k: 1e3, K: 1e3, m: 1e6, M: 1e6 }[m[2]] ?? 1
   const value = Number(m[1].replace(/,/g, '')) * unit
@@ -67,8 +86,14 @@ async function fetchPublic(raw, fetchImpl) {
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
     const url = await assertPublicUrl(current)
     const res = await fetchImpl(url, {
-      redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS),
-      headers: { 'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36', accept: 'text/html,application/xhtml+xml', 'accept-language': 'zh-CN,zh;q=0.9,en;q=0.8' },
+      redirect: 'manual',
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      headers: {
+        'user-agent':
+          'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36',
+        accept: 'text/html,application/xhtml+xml',
+        'accept-language': 'zh-CN,zh;q=0.9,en;q=0.8',
+      },
     })
     if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
       current = new URL(res.headers.get('location'), url).toString()
@@ -81,9 +106,11 @@ async function fetchPublic(raw, fetchImpl) {
 
 async function readHtml(raw, fetchImpl) {
   const { res, url } = await fetchPublic(raw, fetchImpl)
-  if (!res.ok) throw new Error(tr('页面返回 {status}，可能需要登录或被平台拦截', { status: res.status }))
+  if (!res.ok)
+    throw new Error(tr('页面返回 {status}，可能需要登录或被平台拦截', { status: res.status }))
   const type = res.headers.get('content-type') || ''
-  if (!/html|xml/i.test(type)) throw new Error(tr('这不是网页（{type}）', { type: type || tr('未知类型') }))
+  if (!/html|xml/i.test(type))
+    throw new Error(tr('这不是网页（{type}）', { type: type || tr('未知类型') }))
   const reader = res.body.getReader()
   const chunks = []
   let size = 0
@@ -105,13 +132,19 @@ async function readHtml(raw, fetchImpl) {
  */
 export async function harvestText(raw, fetchImpl = fetch) {
   const { html, url } = await readHtml(raw, fetchImpl)
-  const title = meta(html, ['og:title']) ?? decodeEntities(/<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1] ?? '')
+  const title =
+    meta(html, ['og:title']) ??
+    decodeEntities(/<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1] ?? '')
   const body = html
     .replace(/<(script|style|noscript|svg|nav|footer|header|aside)\b[\s\S]*?<\/\1>/gi, ' ')
     .replace(/<\/(p|div|li|h[1-6]|br|section|article)>/gi, '\n')
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<[^>]+>/g, ' ')
-  const text = decodeEntities(body).split('\n').map(line => line.replace(/\s+/g, ' ').trim()).filter(line => line.length > 8).join('\n')
+  const text = decodeEntities(body)
+    .split('\n')
+    .map((line) => line.replace(/\s+/g, ' ').trim())
+    .filter((line) => line.length > 8)
+    .join('\n')
   return { url: url.toString(), title: title || null, text }
 }
 
@@ -123,7 +156,9 @@ export async function harvestText(raw, fetchImpl = fetch) {
  */
 export async function harvest(raw, fetchImpl = fetch) {
   const { html, url } = await readHtml(raw, fetchImpl)
-  const title = meta(html, ['og:title', 'twitter:title']) ?? decodeEntities(/<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1] ?? '')
+  const title =
+    meta(html, ['og:title', 'twitter:title']) ??
+    decodeEntities(/<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1] ?? '')
   const description = meta(html, ['og:description', 'description', 'twitter:description'])
   let image = meta(html, ['og:image', 'twitter:image', 'og:image:url'])
   if (image) {
@@ -135,5 +170,14 @@ export async function harvest(raw, fetchImpl = fetch) {
     }
   }
   const siteName = meta(html, ['og:site_name']) ?? url.hostname.replace(/^www\./, '')
-  return { url: url.toString(), title: title || null, description, image, siteName, followers: followerHint(`${description ?? ''} ${html.slice(0, 200000).replace(/<[^>]+>/g, ' ')}`) }
+  return {
+    url: url.toString(),
+    title: title || null,
+    description,
+    image,
+    siteName,
+    followers: followerHint(
+      `${description ?? ''} ${html.slice(0, 200000).replace(/<[^>]+>/g, ' ')}`
+    ),
+  }
 }

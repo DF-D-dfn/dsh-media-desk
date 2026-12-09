@@ -20,7 +20,11 @@ export function resolveExportDir(value) {
 }
 
 function folderName(title) {
-  const clean = String(title ?? '').replace(/[\\/:*?"<>|\n\r\t]/g, ' ').replace(/\s+/g, ' ').replace(/^[.\s]+|[.\s]+$/g, '').slice(0, 60)
+  const clean = String(title ?? '')
+    .replace(/[\\/:*?"<>|\n\r\t]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/^[.\s]+|[.\s]+$/g, '')
+    .slice(0, 60)
   return clean || tr('未命名')
 }
 
@@ -38,12 +42,14 @@ function digest(text) {
 }
 
 function stamp(date) {
-  const two = value => String(value).padStart(2, '0')
+  const two = (value) => String(value).padStart(2, '0')
   return `${date.getFullYear()}${two(date.getMonth() + 1)}${two(date.getDate())}-${two(date.getHours())}${two(date.getMinutes())}${two(date.getSeconds())}`
 }
 
 function cell(text) {
-  return String(text ?? '').replace(/\|/g, '｜').replace(/\n/g, ' ')
+  return String(text ?? '')
+    .replace(/\|/g, '｜')
+    .replace(/\n/g, ' ')
 }
 
 /**
@@ -55,8 +61,22 @@ export async function saveProduction(production, { filesDir, exportDir, videoCov
   // 英文界面用纯 ASCII 文件名，方便在别的系统和工具里打开
   const en = currentLang() === 'en'
   const names = en
-    ? { cover: 'cover-original', videoCover: 'video-cover.jpg', figure: i => `figure-${i}`, shot: n => `shot-${n}`, script: 'script.md', board: 'storyboard.md' }
-    : { cover: '封面原图', videoCover: '视频封面.jpg', figure: i => `配图${i}`, shot: n => `分镜${n}`, script: '脚本.md', board: '分镜脚本.md' }
+    ? {
+        cover: 'cover-original',
+        videoCover: 'video-cover.jpg',
+        figure: (i) => `figure-${i}`,
+        shot: (n) => `shot-${n}`,
+        script: 'script.md',
+        board: 'storyboard.md',
+      }
+    : {
+        cover: '封面原图',
+        videoCover: '视频封面.jpg',
+        figure: (i) => `配图${i}`,
+        shot: (n) => `分镜${n}`,
+        script: '脚本.md',
+        board: '分镜脚本.md',
+      }
   const target = production.savedPath || freeFolder(exportDir, production.title)
   await mkdir(target, { recursive: true })
   const files = []
@@ -106,7 +126,7 @@ export async function saveProduction(production, { filesDir, exportDir, videoCov
   for (const { image, file } of figures) {
     if (!file) continue
     const line = `\n\n![${image.caption ?? ''}](${file})`
-    const at = sections.findIndex(part => image.anchor && part.startsWith(`## ${image.anchor}`))
+    const at = sections.findIndex((part) => image.anchor && part.startsWith(`## ${image.anchor}`))
     if (at >= 0) sections[at] = `${sections[at].trimEnd()}${line}\n`
     else unplaced.push(line)
   }
@@ -114,10 +134,19 @@ export async function saveProduction(production, { filesDir, exportDir, videoCov
   await writeText(names.script, article)
 
   if (shots.length) {
-    const seconds = value => (value === undefined || value === null ? '' : en ? `${value}s` : `${value} 秒`)
-    const rows = shots.map(({ shot, file }, i) => `| ${i + 1} | ${cell(shot.shot)} | ${seconds(shot.seconds)} | ${cell(shot.visual)} | ${cell(shot.voice)} | ${file ? `![](${file})` : ''} |`)
-    const heading = en ? `# ${production.title}: storyboard\n\n| Shot | Size | Length | Visual | Voice-over | Frame |` : `# ${production.title}：分镜头脚本\n\n| 镜号 | 景别 | 时长 | 画面 | 口播 | 分镜图 |`
-    await writeText(names.board, `${heading}\n| --- | --- | --- | --- | --- | --- |\n${rows.join('\n')}\n`)
+    const seconds = (value) =>
+      value === undefined || value === null ? '' : en ? `${value}s` : `${value} 秒`
+    const rows = shots.map(
+      ({ shot, file }, i) =>
+        `| ${i + 1} | ${cell(shot.shot)} | ${seconds(shot.seconds)} | ${cell(shot.visual)} | ${cell(shot.voice)} | ${file ? `![](${file})` : ''} |`
+    )
+    const heading = en
+      ? `# ${production.title}: storyboard\n\n| Shot | Size | Length | Visual | Voice-over | Frame |`
+      : `# ${production.title}：分镜头脚本\n\n| 镜号 | 景别 | 时长 | 画面 | 口播 | 分镜图 |`
+    await writeText(
+      names.board,
+      `${heading}\n| --- | --- | --- | --- | --- | --- |\n${rows.join('\n')}\n`
+    )
   }
   return { path: target, files, hashes, backups }
 }

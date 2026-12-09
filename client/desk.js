@@ -6,9 +6,30 @@ import { lang, plural, setLanguagePreference, t } from './i18n.js'
 const BASE = 'media-desk/'
 
 let snapshot = {
-  state: null, model: null, modelOk: null, modelError: null, canUndo: false, error: null,
-  view: 'home', mode: 'scatter', focusId: null, sheetOrigin: null, dockOpen: true, studioDock: false, chatQuote: null, query: '', kindFilter: 'all', related: null,
-  live: {}, settings: null, settingsOpen: false, modelPickOpen: false, thinking: false, toast: null, capture: null, dialog: null,
+  state: null,
+  model: null,
+  modelOk: null,
+  modelError: null,
+  canUndo: false,
+  error: null,
+  view: 'home',
+  mode: 'scatter',
+  focusId: null,
+  sheetOrigin: null,
+  dockOpen: true,
+  studioDock: false,
+  chatQuote: null,
+  query: '',
+  kindFilter: 'all',
+  related: null,
+  live: {},
+  settings: null,
+  settingsOpen: false,
+  modelPickOpen: false,
+  thinking: false,
+  toast: null,
+  capture: null,
+  dialog: null,
 }
 const listeners = new Set()
 
@@ -18,7 +39,7 @@ export function getDesk() {
 
 export function setDesk(patch) {
   snapshot = { ...snapshot, ...(typeof patch === 'function' ? patch(snapshot) : patch) }
-  listeners.forEach(fn => fn())
+  listeners.forEach((fn) => fn())
 }
 
 function subscribe(fn) {
@@ -31,9 +52,16 @@ export function useDesk(selector) {
 }
 
 async function request(path, body) {
-  const res = await fetch(BASE + path, body === undefined ? { headers: { 'x-media-desk-lang': lang() } } : {
-    method: 'POST', headers: { 'content-type': 'application/json', 'x-media-desk-lang': lang() }, body: JSON.stringify(body),
-  })
+  const res = await fetch(
+    BASE + path,
+    body === undefined
+      ? { headers: { 'x-media-desk-lang': lang() } }
+      : {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-media-desk-lang': lang() },
+          body: JSON.stringify(body),
+        }
+  )
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(data.error || t('请求失败（{status}）', { status: res.status }))
   return data
@@ -56,13 +84,24 @@ export async function loadDesk() {
     const settings = await request('settings')
     setLanguagePreference(settings.language)
     const data = await request('state')
-    setDesk({ settings, state: data.state, model: data.model, modelOk: data.modelOk, modelError: data.modelError, canUndo: data.canUndo, error: null })
+    setDesk({
+      settings,
+      state: data.state,
+      model: data.model,
+      modelOk: data.modelOk,
+      modelError: data.modelError,
+      canUndo: data.canUndo,
+      error: null,
+    })
   } catch (err) {
     setDesk({ error: err.message })
   }
 }
 
-export async function dispatchOps(ops, { label = t('操作'), undoable = true, silent = false } = {}) {
+export async function dispatchOps(
+  ops,
+  { label = t('操作'), undoable = true, silent = false } = {}
+) {
   try {
     const data = await request('ops', { ops, label, undoable })
     setDesk({ state: data.state, canUndo: undoable || snapshot.canUndo })
@@ -96,7 +135,10 @@ export function closeItem() {
 /** 一键成稿。任务在 Host 里跑，这里只负责启动和看进度。 */
 export async function runProduce(id, { withImages } = {}) {
   try {
-    const data = await request('produce', { id, ...(typeof withImages === 'boolean' ? { withImages } : {}) })
+    const data = await request('produce', {
+      id,
+      ...(typeof withImages === 'boolean' ? { withImages } : {}),
+    })
     setDesk({ state: data.state })
   } catch (err) {
     report(err)
@@ -121,7 +163,14 @@ export async function regenAsset(id, target) {
 }
 
 function mergeProduction(id, production, status) {
-  setDesk(s => ({ state: { ...s.state, items: s.state.items.map(item => (item.id === id ? { ...item, production, ...(status ? { status } : {}) } : item)) } }))
+  setDesk((s) => ({
+    state: {
+      ...s.state,
+      items: s.state.items.map((item) =>
+        item.id === id ? { ...item, production, ...(status ? { status } : {}) } : item
+      ),
+    },
+  }))
 }
 
 /** 轮询进度，返回停止函数。 */
@@ -132,16 +181,18 @@ export function watchProduction(id) {
       try {
         const data = await request(`production?id=${encodeURIComponent(id)}`)
         if (stopped) return
-        setDesk(s => ({ live: { ...s.live, [id]: data.live } }))
+        setDesk((s) => ({ live: { ...s.live, [id]: data.live } }))
         if (data.production) mergeProduction(id, data.production, data.status)
       } catch {
         // 连接抖动时下一轮再试
       }
-      await new Promise(r => setTimeout(r, 700))
+      await new Promise((r) => setTimeout(r, 700))
     }
   }
   tick()
-  return () => { stopped = true }
+  return () => {
+    stopped = true
+  }
 }
 
 export async function saveSettings(payload) {
@@ -201,15 +252,30 @@ function runActions(actions) {
 export async function sendChat(text) {
   const { chatQuote: quote, focusId } = snapshot
   // 选中的段落或某一镜，随消息一起交给模型
-  const message = quote ? (quote.text ? t('关于{label}「{quote}」：{text}', { label: quote.label, quote: quote.text, text }) : t('关于{label}：{text}', { label: quote.label, text })) : text
-  setDesk(s => ({
+  const message = quote
+    ? quote.text
+      ? t('关于{label}「{quote}」：{text}', { label: quote.label, quote: quote.text, text })
+      : t('关于{label}：{text}', { label: quote.label, text })
+    : text
+  setDesk((s) => ({
     thinking: true,
     chatQuote: null,
-    state: { ...s.state, chat: [...s.state.chat, { id: `tmp_${Date.now()}`, role: 'user', text: message, itemId: focusId ?? undefined }] },
+    state: {
+      ...s.state,
+      chat: [
+        ...s.state.chat,
+        { id: `tmp_${Date.now()}`, role: 'user', text: message, itemId: focusId ?? undefined },
+      ],
+    },
   }))
   try {
     const data = await request('chat', { message, focusId: focusId ?? undefined })
-    setDesk({ state: data.state, canUndo: true, modelOk: data.modelOk, modelError: data.modelError })
+    setDesk({
+      state: data.state,
+      canUndo: true,
+      modelOk: data.modelOk,
+      modelError: data.modelError,
+    })
     runActions(data.actions || [])
   } catch (err) {
     report(err)
@@ -221,12 +287,22 @@ export async function sendChat(text) {
 
 export async function saveProduced(id) {
   try {
-    const production = snapshot.state.items.find(row => row.id === id)?.production
+    const production = snapshot.state.items.find((row) => row.id === id)?.production
     // 视频封面在浏览器里合成，一起存进文件夹
-    const videoCover = await coverDataUrl({ src: production.cover?.src, text: production.coverText || production.title }).catch(() => undefined)
+    const videoCover = await coverDataUrl({
+      src: production.cover?.src,
+      text: production.coverText || production.title,
+    }).catch(() => undefined)
     const data = await request('produce/save', { id, videoCover })
     setDesk({ state: data.state })
-    toast(data.backups?.length ? t('已保存到 {path}。你在文件夹里改过的稿子另存成了 {names}', { path: data.path, names: data.backups.join(lang() === 'en' ? ', ' : '、') }) : t('已保存到 {path}', { path: data.path }))
+    toast(
+      data.backups?.length
+        ? t('已保存到 {path}。你在文件夹里改过的稿子另存成了 {names}', {
+            path: data.path,
+            names: data.backups.join(lang() === 'en' ? ', ' : '、'),
+          })
+        : t('已保存到 {path}', { path: data.path })
+    )
   } catch (err) {
     report(err)
   }
@@ -262,7 +338,11 @@ export async function captureUrl(url, extra = {}) {
 }
 
 export async function uploadFile(file) {
-  const res = await fetch(`${BASE}upload`, { method: 'POST', headers: { 'content-type': file.type, 'x-media-desk-lang': lang() }, body: file })
+  const res = await fetch(`${BASE}upload`, {
+    method: 'POST',
+    headers: { 'content-type': file.type, 'x-media-desk-lang': lang() },
+    body: file,
+  })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(data.error || t('上传失败'))
   return data
@@ -273,7 +353,10 @@ export async function captureFiles(files) {
     try {
       const { src, kind } = await uploadFile(file)
       const title = file.name.replace(/\.[^.]+$/, '')
-      await dispatchOps([{ op: 'add_item', kind, title, media: { src } }], { label: t('收藏 {title}', { title }), silent: true })
+      await dispatchOps([{ op: 'add_item', kind, title, media: { src } }], {
+        label: t('收藏 {title}', { title }),
+        silent: true,
+      })
       toast(t('已放到灵感墙'), { undo: true })
     } catch (err) {
       report(err)
@@ -285,7 +368,8 @@ export async function refreshAccount(payload) {
   try {
     const data = await request('account/refresh', payload)
     setDesk({ state: data.state, canUndo: true })
-    if (data.fetchError) toast(t('读取主页失败：{error}', { error: data.fetchError }), { error: true })
+    if (data.fetchError)
+      toast(t('读取主页失败：{error}', { error: data.fetchError }), { error: true })
     else toast(t('已更新账号档案'))
     return data
   } catch (err) {
@@ -299,7 +383,15 @@ export async function extractStyle(payload) {
     const data = await request('style/extract', payload)
     setDesk({ state: data.state, canUndo: true })
     const missed = data.failures?.length ?? 0
-    toast(missed ? t(plural(missed, '风格提炼好了，有 1 个链接没抓到', '风格提炼好了，有 {n} 个链接没抓到'), { n: missed }) : t('风格提炼好了，之后就按它写'), { undo: true })
+    toast(
+      missed
+        ? t(
+            plural(missed, '风格提炼好了，有 1 个链接没抓到', '风格提炼好了，有 {n} 个链接没抓到'),
+            { n: missed }
+          )
+        : t('风格提炼好了，之后就按它写'),
+      { undo: true }
+    )
     return true
   } catch (err) {
     report(err)
@@ -320,8 +412,20 @@ export async function importAccount(payload) {
     const data = await request('monid/import', payload)
     setDesk({ state: data.state, canUndo: true })
     const spent = data.cost ? t('，花费 ${cost}', { cost: data.cost.toFixed(3) }) : ''
-    const what = t(plural(data.count, '读到 {name} 的 1 条内容，新增 {added} 条', '读到 {name} 的 {count} 条内容，新增 {added} 条'), { name: data.nickname, count: data.count, added: data.added })
-    toast(data.styleError ? t('{what}{spent}。风格没提炼成：{error}', { what, spent, error: data.styleError }) : t('{what}，已提炼成风格{spent}', { what, spent }), { error: Boolean(data.styleError), undo: !data.styleError })
+    const what = t(
+      plural(
+        data.count,
+        '读到 {name} 的 1 条内容，新增 {added} 条',
+        '读到 {name} 的 {count} 条内容，新增 {added} 条'
+      ),
+      { name: data.nickname, count: data.count, added: data.added }
+    )
+    toast(
+      data.styleError
+        ? t('{what}{spent}。风格没提炼成：{error}', { what, spent, error: data.styleError })
+        : t('{what}，已提炼成风格{spent}', { what, spent }),
+      { error: Boolean(data.styleError), undo: !data.styleError }
+    )
     return true
   } catch (err) {
     report(err)
@@ -333,7 +437,18 @@ export async function learnSkills() {
   try {
     const data = await request('skills/learn', {})
     setDesk({ state: data.state, canUndo: true })
-    toast(data.added ? t(plural(data.added, '从数据里提炼出 1 条新规则，等你确认', '从数据里提炼出 {n} 条新规则，等你确认'), { n: data.added }) : t('目前的数据还提炼不出新规则'))
+    toast(
+      data.added
+        ? t(
+            plural(
+              data.added,
+              '从数据里提炼出 1 条新规则，等你确认',
+              '从数据里提炼出 {n} 条新规则，等你确认'
+            ),
+            { n: data.added }
+          )
+        : t('目前的数据还提炼不出新规则')
+    )
   } catch (err) {
     report(err)
   }
@@ -343,7 +458,16 @@ export async function exportSkills() {
   try {
     const data = await request('skills/export', {})
     setDesk({ state: data.state })
-    toast(t(plural(data.rules, '已导出 Skill：{name}（1 条规则）', '已导出 Skill：{name}（{n} 条规则）'), { name: data.name, n: data.rules }))
+    toast(
+      t(
+        plural(
+          data.rules,
+          '已导出 Skill：{name}（1 条规则）',
+          '已导出 Skill：{name}（{n} 条规则）'
+        ),
+        { name: data.name, n: data.rules }
+      )
+    )
   } catch (err) {
     report(err)
   }
@@ -352,4 +476,3 @@ export async function exportSkills() {
 export function fetchInsights() {
   return request('insights')
 }
-

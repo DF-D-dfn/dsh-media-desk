@@ -47,7 +47,8 @@
   },
   "devDependencies": {
     "@deepseek-ai/dsh-plugin-market-index": "^0.2.1-rc.2",
-    "esbuild": "^0.25.10"
+    "esbuild": "^0.25.10",
+    "prettier": "^3.10.2"
   },
   "files": [
     "src",

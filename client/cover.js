@@ -54,7 +54,14 @@ function drawBackground(ctx) {
   base.addColorStop(1, '#d9745a')
   ctx.fillStyle = base
   ctx.fillRect(0, 0, WIDTH, HEIGHT)
-  const glow = ctx.createRadialGradient(WIDTH * 0.8, HEIGHT * 0.15, 0, WIDTH * 0.8, HEIGHT * 0.15, WIDTH * 0.6)
+  const glow = ctx.createRadialGradient(
+    WIDTH * 0.8,
+    HEIGHT * 0.15,
+    0,
+    WIDTH * 0.8,
+    HEIGHT * 0.15,
+    WIDTH * 0.6
+  )
   glow.addColorStop(0, 'rgba(255, 196, 150, .55)')
   glow.addColorStop(1, 'rgba(255, 196, 150, 0)')
   ctx.fillStyle = glow
@@ -74,7 +81,13 @@ export async function composeCover({ src, text }) {
   if (src) {
     const image = await loadImage(src)
     const scale = Math.max(WIDTH / image.width, HEIGHT / image.height)
-    ctx.drawImage(image, (WIDTH - image.width * scale) / 2, (HEIGHT - image.height * scale) / 2, image.width * scale, image.height * scale)
+    ctx.drawImage(
+      image,
+      (WIDTH - image.width * scale) / 2,
+      (HEIGHT - image.height * scale) / 2,
+      image.width * scale,
+      image.height * scale
+    )
     const shade = ctx.createLinearGradient(0, HEIGHT * 0.35, 0, HEIGHT)
     shade.addColorStop(0, 'rgba(0, 0, 0, 0)')
     shade.addColorStop(1, 'rgba(0, 0, 0, .72)')
@@ -106,6 +119,11 @@ export async function downloadCover(options, name) {
   const url = await coverDataUrl(options)
   const link = document.createElement('a')
   link.href = url
-  link.download = `${String(name).replace(/[\\/:*?"<>|\s]+/g, ' ').trim().slice(0, 40) || t('视频封面')}.jpg`
+  link.download = `${
+    String(name)
+      .replace(/[\\/:*?"<>|\s]+/g, ' ')
+      .trim()
+      .slice(0, 40) || t('视频封面')
+  }.jpg`
   link.click()
 }

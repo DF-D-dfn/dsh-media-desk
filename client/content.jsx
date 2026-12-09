@@ -3,15 +3,40 @@ import React from 'react'
 import { dispatchOps, openItem, setDesk, useDesk } from './desk.js'
 import { Empty, Icon, Segmented } from './ui.jsx'
 import { plural, t, useLang } from './i18n.js'
-import { KIND_LABEL, STATUSES, STATUS_LABEL, displayItem, fmtWhen, posterOf, relativeDay } from './util.js'
+import {
+  KIND_LABEL,
+  STATUSES,
+  STATUS_LABEL,
+  displayItem,
+  fmtWhen,
+  posterOf,
+  relativeDay,
+} from './util.js'
 
 function useContentItems() {
-  const items = useDesk(s => s.state.items)
-  const query = useDesk(s => s.query).trim().toLowerCase()
-  return React.useMemo(() => items.filter((item) => {
-    if (!query) return true
-    return [item.title, item.body, item.source, item.platform, item.platform && t(item.platform), ...(item.tags ?? [])].some(v => String(v ?? '').toLowerCase().includes(query))
-  }), [items, query])
+  const items = useDesk((s) => s.state.items)
+  const query = useDesk((s) => s.query)
+    .trim()
+    .toLowerCase()
+  return React.useMemo(
+    () =>
+      items.filter((item) => {
+        if (!query) return true
+        return [
+          item.title,
+          item.body,
+          item.source,
+          item.platform,
+          item.platform && t(item.platform),
+          ...(item.tags ?? []),
+        ].some((v) =>
+          String(v ?? '')
+            .toLowerCase()
+            .includes(query)
+        )
+      }),
+    [items, query]
+  )
 }
 
 function BoardCard({ item: raw }) {
@@ -36,8 +61,12 @@ function BoardCard({ item: raw }) {
       <strong>{item.title}</strong>
       <span className="md-board-meta">
         {item.platform ? <span>{t(item.platform)}</span> : null}
-        {item.scheduledAt && item.status !== 'published' ? <span className="is-time">{relativeDay(item.scheduledAt)}</span> : null}
-        {raw.production?.status === 'done' || item.drafts?.article ? <Icon name="pen" size={12} /> : null}
+        {item.scheduledAt && item.status !== 'published' ? (
+          <span className="is-time">{relativeDay(item.scheduledAt)}</span>
+        ) : null}
+        {raw.production?.status === 'done' || item.drafts?.article ? (
+          <Icon name="pen" size={12} />
+        ) : null}
         {item.drafts?.script ? <Icon name="film" size={12} /> : null}
       </span>
     </button>
@@ -50,7 +79,9 @@ function Board({ items }) {
     <div className="md-board">
       {STATUSES.map((status) => {
         // 还停留在灵感状态的分支只是发散草图，不占看板的位置
-        const rows = items.filter(i => i.status === status && !(i.parentId && i.status === 'idea'))
+        const rows = items.filter(
+          (i) => i.status === status && !(i.parentId && i.status === 'idea')
+        )
         return (
           <section
             key={status}
@@ -76,7 +107,9 @@ function Board({ items }) {
               <span className="md-muted">{rows.length}</span>
             </header>
             <div className="md-board-list">
-              {rows.map(item => <BoardCard key={item.id} item={item} />)}
+              {rows.map((item) => (
+                <BoardCard key={item.id} item={item} />
+              ))}
             </div>
           </section>
         )
@@ -87,17 +120,17 @@ function Board({ items }) {
 
 // label 是中文原文，显示时再翻译
 const COLUMNS = [
-  { key: 'title', label: '内容', get: i => i.title },
-  { key: 'status', label: '状态', get: i => STATUSES.indexOf(i.status) },
-  { key: 'platform', label: '平台', get: i => i.platform ?? '' },
-  { key: 'scheduledAt', label: '排期', get: i => i.scheduledAt ?? '' },
-  { key: 'createdAt', label: '记录于', get: i => i.createdAt },
+  { key: 'title', label: '内容', get: (i) => i.title },
+  { key: 'status', label: '状态', get: (i) => STATUSES.indexOf(i.status) },
+  { key: 'platform', label: '平台', get: (i) => i.platform ?? '' },
+  { key: 'scheduledAt', label: '排期', get: (i) => i.scheduledAt ?? '' },
+  { key: 'createdAt', label: '记录于', get: (i) => i.createdAt },
 ]
 
 function Table({ items }) {
   const [sort, setSort] = React.useState({ key: 'createdAt', dir: -1 })
   const sorted = React.useMemo(() => {
-    const column = COLUMNS.find(c => c.key === sort.key)
+    const column = COLUMNS.find((c) => c.key === sort.key)
     return [...items].sort((a, b) => {
       const x = column.get(a)
       const y = column.get(b)
@@ -109,11 +142,23 @@ function Table({ items }) {
       <table className="md-table">
         <thead>
           <tr>
-            {COLUMNS.map(column => (
-              <th key={column.key} aria-sort={sort.key === column.key ? (sort.dir > 0 ? 'ascending' : 'descending') : 'none'}>
-                <button type="button" onClick={() => setSort(s => ({ key: column.key, dir: s.key === column.key ? -s.dir : 1 }))}>
+            {COLUMNS.map((column) => (
+              <th
+                key={column.key}
+                aria-sort={
+                  sort.key === column.key ? (sort.dir > 0 ? 'ascending' : 'descending') : 'none'
+                }
+              >
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSort((s) => ({ key: column.key, dir: s.key === column.key ? -s.dir : 1 }))
+                  }
+                >
                   {t(column.label)}
-                  {sort.key === column.key ? <Icon name={sort.dir > 0 ? 'send' : 'chevD'} size={11} /> : null}
+                  {sort.key === column.key ? (
+                    <Icon name={sort.dir > 0 ? 'send' : 'chevD'} size={11} />
+                  ) : null}
                 </button>
               </th>
             ))}
@@ -123,12 +168,36 @@ function Table({ items }) {
           {sorted.map((item) => {
             const poster = posterOf(item)
             return (
-              <tr key={item.id} onClick={() => openItem(item.id)} tabIndex={0} onKeyDown={(event) => { if (event.key === 'Enter') openItem(item.id) }}>
+              <tr
+                key={item.id}
+                onClick={() => openItem(item.id)}
+                tabIndex={0}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') openItem(item.id)
+                }}
+              >
                 <td className="md-table-title">
-                  <span className="md-thumb">{poster ? <img src={poster} alt="" loading="lazy" /> : <span>{item.title.slice(0, 1)}</span>}</span>
-                  <span><strong>{item.title}</strong><small>{item.parentId ? `${t('分支')} · ` : ''}{t(KIND_LABEL[item.kind])}{item.source ? ` · ${item.source}` : ''}</small></span>
+                  <span className="md-thumb">
+                    {poster ? (
+                      <img src={poster} alt="" loading="lazy" />
+                    ) : (
+                      <span>{item.title.slice(0, 1)}</span>
+                    )}
+                  </span>
+                  <span>
+                    <strong>{item.title}</strong>
+                    <small>
+                      {item.parentId ? `${t('分支')} · ` : ''}
+                      {t(KIND_LABEL[item.kind])}
+                      {item.source ? ` · ${item.source}` : ''}
+                    </small>
+                  </span>
                 </td>
-                <td><span className={`md-status status-${item.status}`}>{t(STATUS_LABEL[item.status])}</span></td>
+                <td>
+                  <span className={`md-status status-${item.status}`}>
+                    {t(STATUS_LABEL[item.status])}
+                  </span>
+                </td>
                 <td>{item.platform ? t(item.platform) : '—'}</td>
                 <td className="md-nowrap">{item.scheduledAt ? fmtWhen(item.scheduledAt) : '—'}</td>
                 <td className="md-nowrap">{relativeDay(item.createdAt)}</td>
@@ -145,29 +214,57 @@ export function ContentView() {
   useLang()
   const [mode, setMode] = React.useState('board')
   const items = useContentItems()
-  const query = useDesk(s => s.query)
-  const counts = STATUSES.map(s => items.filter(i => i.status === s && !(i.parentId && s === 'idea')).length)
-  const drafts = items.filter(i => i.production?.status === 'done' || i.drafts?.article || i.drafts?.script).length
+  const query = useDesk((s) => s.query)
+  const counts = STATUSES.map(
+    (s) => items.filter((i) => i.status === s && !(i.parentId && s === 'idea')).length
+  )
+  const drafts = items.filter(
+    (i) => i.production?.status === 'done' || i.drafts?.article || i.drafts?.script
+  ).length
   return (
     <div className="md-page">
       <header className="md-page-head">
         <div>
           <h1>{t('内容')}</h1>
-          <p className="md-page-sub">{[
-            t(plural(items.length, '共 1 条', '共 {n} 条'), { n: items.length }),
-            t(plural(counts[0], '1 个灵感待推进', '{n} 个灵感待推进'), { n: counts[0] }),
-            t('{n} 篇已成稿', { n: drafts }),
-            t('{n} 篇已发布', { n: counts[4] }),
-          ].join(' · ')}</p>
+          <p className="md-page-sub">
+            {[
+              t(plural(items.length, '共 1 条', '共 {n} 条'), { n: items.length }),
+              t(plural(counts[0], '1 个灵感待推进', '{n} 个灵感待推进'), { n: counts[0] }),
+              t('{n} 篇已成稿', { n: drafts }),
+              t('{n} 篇已发布', { n: counts[4] }),
+            ].join(' · ')}
+          </p>
         </div>
         <span style={{ flex: 1 }} />
         <label className="md-search">
           <Icon name="search" size={15} />
-          <input value={query} onChange={e => setDesk({ query: e.target.value })} placeholder={t('搜索标题、标签、平台')} aria-label={t('搜索内容')} />
+          <input
+            value={query}
+            onChange={(e) => setDesk({ query: e.target.value })}
+            placeholder={t('搜索标题、标签、平台')}
+            aria-label={t('搜索内容')}
+          />
         </label>
-        <Segmented label={t('显示方式')} value={mode} onChange={setMode} options={[{ value: 'board', label: t('看板') }, { value: 'table', label: t('表格') }]} />
+        <Segmented
+          label={t('显示方式')}
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: 'board', label: t('看板') },
+            { value: 'table', label: t('表格') },
+          ]}
+        />
       </header>
-      {items.length === 0 ? <Empty title={query ? t('没有匹配的内容') : t('还没有内容')} hint={query ? t('换个关键词试试。') : t('到灵感页记下第一条。')} /> : mode === 'board' ? <Board items={items} /> : <Table items={items} />}
+      {items.length === 0 ? (
+        <Empty
+          title={query ? t('没有匹配的内容') : t('还没有内容')}
+          hint={query ? t('换个关键词试试。') : t('到灵感页记下第一条。')}
+        />
+      ) : mode === 'board' ? (
+        <Board items={items} />
+      ) : (
+        <Table items={items} />
+      )}
     </div>
   )
 }

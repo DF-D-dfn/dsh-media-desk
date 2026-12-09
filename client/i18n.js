@@ -13,7 +13,7 @@ function readHostLang() {
 }
 
 function notify() {
-  listeners.forEach(fn => fn())
+  listeners.forEach((fn) => fn())
 }
 
 if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') {
@@ -57,7 +57,11 @@ export function useLang() {
  */
 export function t(zh, vars) {
   const text = lang() === 'en' ? (EN[zh] ?? zh) : zh
-  return vars ? text.replace(/\{(\w+)\}/g, (match, key) => (vars[key] === undefined ? match : String(vars[key]))) : text
+  return vars
+    ? text.replace(/\{(\w+)\}/g, (match, key) =>
+        vars[key] === undefined ? match : String(vars[key])
+      )
+    : text
 }
 
 /** 英文要加空格和复数的地方用这个：n 为 1 时取 one，否则取 other。 */

@@ -17,14 +17,24 @@ export function cardSize(raw) {
 
 /** 螺旋撒点，再迭代推开重叠的卡片。中间留给首屏那句话，手动摆放过的卡片不动。 */
 export function scatterLayout(items) {
-  const ordered = [...items].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || a.id.localeCompare(b.id))
+  const ordered = [...items].sort(
+    (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || a.id.localeCompare(b.id)
+  )
   const rand = seeded(7919)
   const nodes = ordered.map((item, index) => {
     const angle = index * 2.39996 + rand() * 0.5
     const radius = 210 + 112 * Math.sqrt(index + 1)
     const size = cardSize(item)
     const jitter = (rand() - 0.5) * 7
-    return { id: item.id, x: item.pos?.x ?? Math.cos(angle) * radius * 1.34, y: item.pos?.y ?? Math.sin(angle) * radius * 0.86, w: size.w, h: size.h, fixed: Boolean(item.pos), r: item.pos?.r ?? jitter }
+    return {
+      id: item.id,
+      x: item.pos?.x ?? Math.cos(angle) * radius * 1.34,
+      y: item.pos?.y ?? Math.sin(angle) * radius * 0.86,
+      w: size.w,
+      h: size.h,
+      fixed: Boolean(item.pos),
+      r: item.pos?.r ?? jitter,
+    }
   })
   const gap = 20
   for (let step = 0; step < 240; step += 1) {
@@ -61,5 +71,15 @@ export function scatterLayout(items) {
     }
     if (!moved) break
   }
-  return Object.fromEntries(nodes.map(n => [n.id, { x: Math.round(n.x), y: Math.round(n.y), r: n.r, d: n.fixed ? 0 : (hash(n.id) % 13 - 6) / 100 }]))
+  return Object.fromEntries(
+    nodes.map((n) => [
+      n.id,
+      {
+        x: Math.round(n.x),
+        y: Math.round(n.y),
+        r: n.r,
+        d: n.fixed ? 0 : ((hash(n.id) % 13) - 6) / 100,
+      },
+    ])
+  )
 }
