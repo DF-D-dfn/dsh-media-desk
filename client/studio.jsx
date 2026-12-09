@@ -6,6 +6,7 @@ import {
   cancelProduce,
   closeItem,
   dispatchOps,
+  makePublishCopy,
   regenAsset,
   revealSaved,
   runProduce,
@@ -1098,6 +1099,13 @@ function Sheet({ item, live }) {
             onView={setViewing}
           />
         </section>
+        <section {...tile('publish')}>
+          <PublishTile
+            item={item}
+            open={open === 'publish'}
+            onToggle={() => toggle('publish')}
+          />
+        </section>
       </div>
       {viewing ? (
         <Viewer
@@ -1112,6 +1120,162 @@ function Sheet({ item, live }) {
 }
 
 const DONE_SUGGESTIONS = ['标题再短一点', '语气轻松一点', '开场再抓人一点', '封面大字更有冲击力']
+
+/** 两个平台的发布步骤。做完一步勾一步，全部勾完这条内容才算交付。 */
+const PUBLISH_STEPS = {
+  xiaohongshu: [
+    '新建图文笔记，把脚本正文粘进去',
+    '按顺序上传配图',
+    '首图（笔记封面）用封面原图',
+    '复制下方的标题、正文和话题标签',
+    '发布',
+  ],
+  douyin: [
+    '打开剪映，新建项目',
+    '分镜图按镜号拖进时间轴，每镜时长照分镜表设置',
+    '口播文案用「文本朗读」转配音（或自己录）',
+    '识别字幕，配一首低音量的背景音乐',
+    '封面用「视频封面.jpg」，导出 mp4',
+    '上传平台，粘贴标题、简介和话题标签，发布',
+  ],
+}
+
+const PLATFORM_NAMES = { xiaohongshu: t('小红书 · 图文'), douyin: t('抖音 · 视频') }
+
+function publishTagsText(tags) {
+  return (tags ?? []).map((tag) => `#${tag}`).join(' ')
+}
+
+function PublishPlatform({ item, platform, copy, steps, busy, onGenerate }) {
+  const done = item.production?.status === 'done'
+  const flags = steps?.[platform] ?? []
+  const list = PUBLISH_STEPS[platform]
+  const progress = list.filter((_, i) => flags[i]).length
+  const setSteps = (next) =>
+    dispatchOps(
+      [{ op: 'update_production', id: item.id, publish: { steps: { [platform]: next } } }],
+      { label: t('发布进度'), silent: true }
+    )
+  const commit = (field) => (value) =>
+    dispatchOps(
+      [
+        {
+          op: 'update_production',
+          id: item.id,
+          publish: { copy: { [platform]: { ...copy, [field]: value } } },
+        },
+      ],
+      { label: t('修改发布文案'), silent: true }
+    )
+  const copyAll = async () => {
+    const text = `${copy?.title ?? ''}\n\n${copy?.body ?? ''}\n\n${publishTagsText(copy?.tags)}`.trim()
+    if (!text) return
+    await navigator.clipboard.writeText(text)
+    toast(t('{name}发布文案已复制', { name: PLATFORM_NAMES[platform] }))
+  }
+  return (
+    <div className="md-publish-col">
+      <div className="md-publish-col-head">
+        <h3>{PLATFORM_NAMES[platform]}</h3>
+        <span className="md-grow" />
+        {done ? (
+          <button type="button" className="md-btn is-small" onClick={onGenerate} disabled={busy}>
+            <Icon name={busy ? 'refresh' : 'spark'} size={13} />
+            {copy ? t('重新生成') : t('生成文案')}
+          </button>
+        ) : null}
+        {copy ? (
+          <IconButton icon="copy" label={t('复制发布文案')} onClick={copyAll} />
+        ) : null}
+      </div>
+      <ol className="md-publish-steps">
+        {list.map((label, i) => (
+          <li key={label} className={flags[i] ? 'is-done' : ''}>
+            <label>
+              <input
+                type="checkbox"
+                checked={Boolean(flags[i])}
+                disabled={!done}
+                onChange={() => setSteps(flags.map((flag, j) => (j === i ? !flag : flag)))}
+              />
+              <span>{t(label)}</span>
+            </label>
+          </li>
+        ))}
+      </ol>
+      <div className="md-publish-progress">
+        {progress}/{list.length}
+      </div>
+      {copy ? (
+        <div className="md-publish-copy">
+          <AutoText
+            className="md-publish-title"
+            label={t('{name}标题', { name: PLATFORM_NAMES[platform] })}
+            value={copy.title}
+            onCommit={commit('title')}
+          />
+          <AutoText
+            className="md-publish-body"
+            label={t('{name}正文', { name: PLATFORM_NAMES[platform] })}
+            value={copy.body}
+            onCommit={commit('body')}
+          />
+          <div className="md-publish-tags">{publishTagsText(copy.tags)}</div>
+        </div>
+      ) : (
+        <p className="md-publish-empty">
+          {done ? t('点「生成文案」，把稿子改写成这个平台的发布格式') : t('成稿完成后这里会出现发布指引')}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function PublishTile({ item, open, onToggle }) {
+  const production = item.production
+  const publish = production?.publish ?? {}
+  const [busy, setBusy] = React.useState(false)
+  const generate = async () => {
+    setBusy(true)
+    try {
+      await makePublishCopy(item.id)
+    } catch (err) {
+      toast(err.message, { error: true })
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <>
+      <header className="md-tile-head">
+        <h2>{t('发布')}</h2>
+        <span className="md-tile-meta">
+          {t('照着清单走，素材包就能发出去')}
+        </span>
+        <span className="md-grow" />
+        <IconButton icon={open ? 'close' : 'expand'} label={open ? t('收起') : t('放大')} onClick={onToggle} />
+      </header>
+      <div className="md-publish">
+        <PublishPlatform
+          item={item}
+          platform="xiaohongshu"
+          copy={publish.copy?.xiaohongshu}
+          steps={publish.steps}
+          busy={busy}
+          onGenerate={generate}
+        />
+        <PublishPlatform
+          item={item}
+          platform="douyin"
+          copy={publish.copy?.douyin}
+          steps={publish.steps}
+          busy={busy}
+          onGenerate={generate}
+        />
+      </div>
+    </>
+  )
+}
 
 export function Studio() {
   const id = useDesk((s) => s.focusId)

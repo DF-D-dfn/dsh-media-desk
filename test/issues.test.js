@@ -142,7 +142,7 @@ test('#16 再次保存不冲掉文件夹里手改的稿子，标题相同的两�
     const again = await saveProduction(first, options)
     assert.equal(again.path, saved.path)
     assert.deepEqual(again.backups, [])
-    assert.deepEqual(await readdir(saved.path), ['脚本.md'])
+    assert.deepEqual((await readdir(saved.path)).sort(), ['发布指南.md', '脚本.md'])
     first.savedHashes = again.hashes
 
     // 在文件夹里手改过：旧文件另存，新稿照常写入
@@ -158,7 +158,7 @@ test('#16 再次保存不冲掉文件夹里手改的稿子，标题相同的两�
     const same = await saveProduction({ ...first, savedHashes: {} }, options)
     assert.deepEqual(same.backups, [])
 
-    // 2.7.0 及以前保存的没有指纹，分不清是谁改的，稳妥起见也留一份
+    // 2.7.0 及以前保存的没有指纹，分不清是谁改的，稳妥起见也留一份（指南内容没变，不备份）
     await writeFile(join(saved.path, '脚本.md'), '老版本存的')
     assert.equal((await saveProduction({ ...first, savedHashes: undefined }, options)).backups.length, 1)
 

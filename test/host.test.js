@@ -580,7 +580,7 @@ test('saveProduction 写出文章、脚本和素材，标题里的路径字符�
     const saved = await saveProduction(p, { filesDir, exportDir: join(dir, 'out'), videoCover: Buffer.from([0xff, 0xd8, 0xff]) })
     assert.equal(saved.path, join(dir, 'out', '危险 标题 测试'))
     const names = await readdir(saved.path)
-    assert.deepEqual(names.sort(), ['分镜脚本.md', '封面原图.jpg', '视频封面.jpg', '脚本.md', '配图1.jpg'].sort())
+    assert.deepEqual(names.sort(), ['发布指南.md', '分镜脚本.md', '封面原图.jpg', '视频封面.jpg', '脚本.md', '配图1.jpg'].sort())
     const article = await readFile(join(saved.path, '脚本.md'), 'utf8')
     assert.match(article, /^# \.\.\/危险/)
         assert.match(article, /这里要改。\n\n!\[图\]\(配图1\.jpg\)/)

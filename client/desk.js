@@ -329,6 +329,13 @@ export async function revealSaved(id) {
   }
 }
 
+/** 生成两个平台的发布文案（小红书图文 / 抖音视频），结果存进成稿。 */
+export async function makePublishCopy(id) {
+  const data = await request('produce/publish', { id })
+  setDesk({ state: data.state })
+  return data
+}
+
 export async function clearChat() {
   try {
     const data = await request('chat/clear', {})

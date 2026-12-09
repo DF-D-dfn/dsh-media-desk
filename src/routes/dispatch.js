@@ -15,6 +15,7 @@ import { chatTurn } from './chat.js'
 import { extractStyle } from './style.js'
 import { addFromUrl, importAccountRoute, refreshAccount } from './accounts.js'
 import { revealProductionRoute, saveProductionRoute } from './produce.js'
+import { publishCopyRoute } from './publish.js'
 import {
   insightsRoute,
   modelsRoute,
@@ -46,6 +47,7 @@ const POST_ROUTES = {
   'produce/cancel': (ctx, store, desk, res, body) => produceCancelRoute(desk, res, body),
   'produce/regen': (ctx, store, desk, res, body) => produceRegenRoute(desk, store, res, body),
   'produce/save': (ctx, store, desk, res, body) => saveProductionRoute(store, desk, res, body),
+  'produce/publish': (ctx, store, desk, res, body) => publishCopyRoute(ctx, store, res, body),
   'produce/reveal': (ctx, store, desk, res, body) => revealProductionRoute(store, res, body),
   'style/extract': (ctx, store, desk, res, body) => extractStyle(ctx, store, body).then((r) => json(res, 200, r)),
   'monid/import': (ctx, store, desk, res, body) =>

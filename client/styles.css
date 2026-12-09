@@ -329,10 +329,28 @@ button.md-stamp:not(:disabled):hover { transform: scale(1.08) rotate(-2deg); }
 
 /* 稿面 */
 .md-sheet { position: relative; flex: 1; min-width: 0; min-height: 0; padding: 10px 10px 10px 0; container-type: size; overflow: hidden auto; }
-.md-bento { position: relative; height: 100%; display: grid; gap: 10px; grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "hero hero" "article shots"; }
+.md-bento { position: relative; height: 100%; display: grid; gap: 10px; grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "hero hero" "article shots" "publish publish"; }
 .md-tile { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--r-xl); background: var(--card); box-shadow: var(--dsw-elevation-soft); transition: opacity .35s var(--ease), transform .45s cubic-bezier(.2, 1.2, .4, 1), filter .35s var(--ease); animation: md-rise .6s var(--ease) both; }
 .md-tile-article { grid-area: article; animation-delay: 70ms; }
 .md-tile-shots { grid-area: shots; animation-delay: 140ms; }
+.md-tile-publish { grid-area: publish; animation-delay: 210ms; }
+/* 发布指引：两列平台卡片，步骤清单 + 发布文案 */
+.md-publish { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0 14px 12px; overflow: auto; }
+.md-publish-col { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: var(--r-lg); background: color-mix(in oklab, var(--canvas) 65%, transparent); }
+.md-publish-col-head { display: flex; align-items: center; gap: 6px; }
+.md-publish-col-head h3 { font-size: 12.5px; font-weight: 600; }
+.md-publish-steps { flex: none; margin: 0; padding: 0 0 0 2px; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.md-publish-steps li label { display: flex; align-items: baseline; gap: 7px; font-size: 12px; line-height: 20px; color: var(--ink2); cursor: pointer; }
+.md-publish-steps li.is-done label span { color: var(--ink3); text-decoration: line-through; }
+.md-publish-steps input { accent-color: var(--primary); }
+.md-publish-progress { flex: none; margin-left: auto; color: var(--ink3); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.md-publish-copy { display: flex; flex-direction: column; gap: 5px; }
+.md-publish-title, .md-publish-body { resize: none; border: 0; background: transparent; color: var(--ink); font: inherit; padding: 2px 4px; border-radius: var(--r-sm); }
+.md-publish-title { font-size: 12.5px; font-weight: 600; }
+.md-publish-body { font-size: 12px; line-height: 19px; max-height: 120px; overflow: auto; color: var(--ink2); }
+.md-publish-title:hover, .md-publish-body:hover, .md-publish-title:focus-visible, .md-publish-body:focus-visible { background: color-mix(in oklab, var(--canvas) 80%, transparent); outline: none; }
+.md-publish-tags { font-size: 11.5px; color: var(--primary); line-height: 18px; padding: 0 4px; }
+.md-publish-empty { margin: 2px 0 0; font-size: 12px; color: var(--ink3); }
 .md-bento.has-open .md-tile:not(.is-open) { opacity: .25; transform: scale(.985); filter: saturate(.6); pointer-events: none; }
 .md-bento .md-tile.is-open { grid-area: auto; position: absolute; inset: 0; z-index: 6; box-shadow: var(--dsw-elevation-prominent); animation: none; }
 .md-tile-head { flex: none; display: flex; align-items: center; gap: 2px; height: 44px; padding: 0 8px 0 18px; }
@@ -442,8 +460,10 @@ button.md-stamp:not(:disabled):hover { transform: scale(1.08) rotate(-2deg); }
   .md-collage { width: 100%; max-width: 420px; align-self: center; }
 }
 @container (max-width: 620px) or (max-height: 620px) {
-  .md-bento { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; grid-template-areas: "hero" "article" "shots"; }
+  .md-bento { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto auto; grid-template-areas: "hero" "article" "shots" "publish"; }
   .md-tile-article { height: 480px; }
+  .md-tile-publish { overflow: visible; }
+  .md-publish { grid-template-columns: minmax(0, 1fr); overflow: visible; }
   .md-shots { flex: none; grid-template-rows: none; grid-auto-rows: auto; }
   .md-tile-shots { overflow: visible; }
   .md-shot .md-plate { flex: none; height: auto; aspect-ratio: 3 / 2; }

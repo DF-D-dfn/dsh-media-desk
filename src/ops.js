@@ -187,6 +187,37 @@ function short(text, n = 22) {
   return s.length > n ? `${s.slice(0, n)}…` : s
 }
 
+const PUBLISH_PLATFORMS = ['xiaohongshu', 'douyin']
+
+/** 发布包只认这两个平台，字段逐个清洗合并，客户端传什么都改不坏成稿。 */
+function mergePublish(production, patch) {
+  const publish = production.publish ?? {}
+  if (patch.copy && typeof patch.copy === 'object' && !Array.isArray(patch.copy)) {
+    const merged = { ...(publish.copy ?? {}) }
+    for (const [platform, row] of Object.entries(patch.copy)) {
+      if (!PUBLISH_PLATFORMS.includes(platform) || !row || typeof row !== 'object') continue
+      merged[platform] = {
+        title: String(row.title ?? '').slice(0, 60),
+        body: String(row.body ?? '').slice(0, 2000),
+        tags: (Array.isArray(row.tags) ? row.tags : [])
+          .map((tag) => String(tag).replace(/^#/, '').slice(0, 24))
+          .filter(Boolean)
+          .slice(0, 10),
+      }
+    }
+    publish.copy = merged
+  }
+  if (patch.steps && typeof patch.steps === 'object' && !Array.isArray(patch.steps)) {
+    const merged = { ...(publish.steps ?? {}) }
+    for (const [platform, flags] of Object.entries(patch.steps)) {
+      if (!PUBLISH_PLATFORMS.includes(platform) || !Array.isArray(flags)) continue
+      merged[platform] = flags.slice(0, 12).map((flag) => Boolean(flag))
+    }
+    publish.steps = merged
+  }
+  production.publish = publish
+}
+
 const MONTHS_EN = [
   'Jan',
   'Feb',
@@ -358,6 +389,8 @@ const handlers = {
     if (typeof op.title === 'string') item.production.title = op.title.slice(0, 200)
     if (typeof op.coverText === 'string') item.production.coverText = op.coverText.slice(0, 40)
     if (typeof op.article === 'string') item.production.article = op.article.slice(0, 200000)
+    if (op.publish && typeof op.publish === 'object' && !Array.isArray(op.publish))
+      mergePublish(item.production, op.publish)
     return {
       text: tr('修改《{title}》', { title: short(item.production.title) }),
       target: item.id,
