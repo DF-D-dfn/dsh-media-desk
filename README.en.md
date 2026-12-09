@@ -11,6 +11,9 @@
 
 <p align="center">Built by <a href="https://www.xiaohongshu.com/user/profile/5faedce8000000000101c8a3"><b>蜗牛的科技笔记</b></a> (Snail's Tech Notes), a tech creator on RedNote, as the desk behind their own daily posts.</p>
 
+
+> **Fork notice**: This is a fork of [woniuniuniu/dsh-media-desk](https://github.com/woniuniuniu/dsh-media-desk) with engineering optimizations — SQLite storage (zero-dependency 
+ode:sqlite), write coalescing (30→4 disk writes per production run), ETag/304 conditional requests, a modular route split, and a new publish-guidance module (platform copywriting + step checklists + publish guide). See the [Chinese README](README.md) for details. All upstream features remain unchanged.
 <p align="center">
   <a href="#get-started">Install</a> ·
   <a href="#what-it-costs">What it costs</a> ·
