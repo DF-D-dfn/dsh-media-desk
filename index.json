@@ -20,7 +20,7 @@
   },
   "plugins": [
     {
-      "name": "dsh-media-desk",
+      "name": "media-desk-lab",
       "title": {
         "en": "Media Desk",
         "zh": "自媒体工作台"

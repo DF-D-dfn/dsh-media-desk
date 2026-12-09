@@ -717,7 +717,7 @@ export function requestRejection(ctx, req) {
   return 403
 }
 
-export const name = 'dsh-media-desk'
+export const name = 'media-desk-lab'
 
 export default {
   inject: ['webServer', 'connection', 'connection.authentication'],
