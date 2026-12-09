@@ -14,7 +14,17 @@ function engineLabel(ctx) {
   return info ? info.label : null
 }
 
-export async function stateRoute(ctx, store, desk, res) {
+function notModified(req, res, etag) {
+  // 内容没变就不重复发整份数据：浏览器带着上次的 ETag 来问，变了才回 200
+  if (req.headers['if-none-match'] === etag) {
+    res.writeHead(304, { etag })
+    res.end()
+    return true
+  }
+  return false
+}
+
+export async function stateRoute(ctx, store, desk, req, res) {
   if (!desk.settled) {
     desk.settled = true
     await desk.producer.settleAll().catch(() => {})
@@ -25,24 +35,34 @@ export async function stateRoute(ctx, store, desk, res) {
     state = await store.mutate('', (draft) => (localizeSamples(draft, currentLang()), draft), {
       undoable: false,
     })
+  const etag = `"s${store.version}.${store.undo.length}.${modelStatus.ok ?? '-'}.${engineLabel(ctx) ?? ''}"`
+  if (notModified(req, res, etag)) return
+  res.setHeader('etag', etag)
   return json(res, 200, {
     state,
     model: engineLabel(ctx),
     modelOk: modelStatus.ok,
     modelError: modelStatus.error,
     canUndo: store.undo.length > 0,
+    etag,
   })
 }
 
-export async function productionRoute(store, desk, res, url) {
+export async function productionRoute(store, desk, req, res, url) {
   const id = url.searchParams.get('id') ?? ''
   await desk.producer.settle(id)
   const state = await store.read()
   const item = state.items.find((row) => row.id === id)
+  const live = desk.producer.status(id)
+  // 静默写入还没落盘时，内存里的状态已经变了，etag 也要跟着变，不能回 304
+  const etag = `"p${store.version}.${store.dirty ? 1 : 0}.${live.stage ?? '-'}.${live.text?.length ?? 0}.${live.planText?.length ?? 0}"`
+  if (notModified(req, res, etag)) return
+  res.setHeader('etag', etag)
   return json(res, 200, {
     production: item?.production ?? null,
     status: item?.status,
-    live: desk.producer.status(id),
+    live,
+    etag,
   })
 }
 

@@ -28,13 +28,13 @@ import { settingsTestRoute, settingsUpdateRoute } from './settings.js'
 import { skillsExportRoute, skillsLearnRoute } from './skills.js'
 
 const GET_ROUTES = {
-  state: (ctx, store, desk, res) => stateRoute(ctx, store, desk, res),
-  production: (ctx, store, desk, res, url) => productionRoute(store, desk, res, url),
-  settings: (ctx, store, desk, res) => settingsGetRoute(ctx, desk, res),
-  models: (ctx, store, desk, res) => modelsRoute(ctx, res),
-  insights: (ctx, store, desk, res) => insightsRoute(store, res),
-  'monid/status': (ctx, store, desk, res) => monidStatusRoute(desk, res),
-  version: (ctx, store, desk, res) => versionRoute(desk, res),
+  state: (ctx, store, desk, req, res, url) => stateRoute(ctx, store, desk, req, res, url),
+  production: (ctx, store, desk, req, res, url) => productionRoute(store, desk, req, res, url),
+  settings: (ctx, store, desk, req, res) => settingsGetRoute(ctx, desk, res),
+  models: (ctx, store, desk, req, res) => modelsRoute(ctx, res),
+  insights: (ctx, store, desk, req, res) => insightsRoute(store, res),
+  'monid/status': (ctx, store, desk, req, res) => monidStatusRoute(desk, res),
+  version: (ctx, store, desk, req, res) => versionRoute(desk, res),
 }
 
 const POST_ROUTES = {
@@ -122,7 +122,7 @@ export async function route(ctx, store, desk, req, res) {
   if (method === 'GET') {
     const handler = GET_ROUTES[path]
     if (!handler) return json(res, 404, { error: tr('接口不存在') })
-    return handler(ctx, store, desk, res, url)
+    return handler(ctx, store, desk, req, res, url)
   }
   if (method !== 'POST') return json(res, 405, { error: tr('不支持的方法') })
 

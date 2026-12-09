@@ -12,6 +12,8 @@ import { DatabaseSync } from 'node:sqlite'
 import { buildSeed, migrateState } from './seed.js'
 
 const MAX_UNDO = 30
+// 静默写入（成稿过程里的图片状态翻转）攒一攒再落盘：进度照常可见，磁盘少写几十次
+const FLUSH_DELAY_MS = 400
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -78,6 +80,8 @@ export class Store {
     this.state = null
     this.version = 0 // 0 表示还没从库里加载过
     this.undo = []
+    this.dirty = false // 有静默写入还没落盘
+    this.flushTimer = null
     this.queue = Promise.resolve()
     this.db = null
   }
@@ -153,6 +157,7 @@ export class Store {
   }
 
   persist() {
+    this.dirty = false // 任何一次落盘都顺带把静默写入一并写到库里
     const db = this.db
     const next = this.version + 1
     const put = db.prepare(
@@ -189,6 +194,41 @@ export class Store {
     const next = this.queue.then(step, step)
     this.queue = next.catch(() => {})
     return next
+  }
+
+  /**
+   * 静默写入：只改内存里的状态并标记待落盘，由延迟刷盘合并写入。
+   * 给成稿过程的高频状态翻转用（每张图 running/done 各一次）；
+   * 读接口立刻能看到新状态，落盘最多延迟 FLUSH_DELAY_MS，中断由 settleAll 兜底。
+   * @param {string} label - 说明（仅供日志理解，不进撤销栈）。
+   * @param {(state: object) => any} mutate - 就地修改状态。
+   * @returns {Promise<any>} mutate 的返回值。
+   */
+  mutateQuiet(label, mutate) {
+    return this.run(async () => {
+      await this.refresh()
+      const result = await mutate(this.state)
+      this.dirty = true
+      this.scheduleFlush()
+      return result
+    })
+  }
+
+  scheduleFlush() {
+    if (this.flushTimer) return
+    this.flushTimer = setTimeout(() => {
+      this.flushTimer = null
+      this.flush()
+    }, FLUSH_DELAY_MS)
+    this.flushTimer.unref?.()
+  }
+
+  flush() {
+    return this.run(async () => {
+      if (!this.dirty) return
+      await this.refresh()
+      this.persist()
+    })
   }
 
   read() {

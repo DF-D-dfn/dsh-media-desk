@@ -1,5 +1,5 @@
 // 一键成稿流水线：文章 → 标题与画面规划 → 封面、配图、分镜。
-// 任务在 Host 里跑，关掉页面也不会中断；每生成一张图就落盘一次。
+// 任务在 Host 里跑，关掉页面也不会中断；图片状态翻转走静默写入，攒一批合并落盘。
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
@@ -213,16 +213,19 @@ export class Producer {
     }
   }
 
-  patch(id, mutate) {
-    return this.store.mutate(
-      '成稿',
-      (state) => {
-        const item = state.items.find((row) => row.id === id)
-        if (item?.production) mutate(item.production, item)
-        return state
-      },
-      { undoable: false }
-    )
+  /**
+   * 更新一条成稿。quiet 只改内存、延迟合并落盘（图片状态翻转用）；
+   * 关键节点（规划落定、文章完成）照常立即落盘。
+   */
+  patch(id, mutate, { quiet = false } = {}) {
+    const write = (state) => {
+      const item = state.items.find((row) => row.id === id)
+      if (item?.production) mutate(item.production, item)
+      return state
+    }
+    return quiet
+      ? this.store.mutateQuiet('成稿进度', write)
+      : this.store.mutate('成稿', write, { undoable: false })
   }
 
   async start(id, { withImages } = {}) {
@@ -445,32 +448,44 @@ export class Producer {
 
   async renderAsset(id, target, settings, signal) {
     let prompt = null
-    await this.patch(id, (production) => {
-      const asset = assetAt(production, target)
-      if (!asset) return
-      asset.status = 'running'
-      asset.error = null
-      prompt = fullPrompt(production, target, asset)
-    })
+    await this.patch(
+      id,
+      (production) => {
+        const asset = assetAt(production, target)
+        if (!asset) return
+        asset.status = 'running'
+        asset.error = null
+        prompt = fullPrompt(production, target, asset)
+      },
+      { quiet: true }
+    )
     if (!prompt) return
     try {
       const { buffer, ext } = await this.generateWithRetry(settings.image, prompt, signal)
       const name = `${newId('g')}${ext}`
       await writeFile(join(this.store.filesDir, name), buffer)
-      await this.patch(id, (production) => {
-        const asset = assetAt(production, target)
-        if (!asset) return
-        asset.status = 'done'
-        asset.src = `media-desk/files/${name}`
-      })
+      await this.patch(
+        id,
+        (production) => {
+          const asset = assetAt(production, target)
+          if (!asset) return
+          asset.status = 'done'
+          asset.src = `media-desk/files/${name}`
+        },
+        { quiet: true }
+      )
     } catch (err) {
       if (signal?.aborted) return
-      await this.patch(id, (production) => {
-        const asset = assetAt(production, target)
-        if (!asset) return
-        asset.status = 'failed'
-        asset.error = err.message
-      })
+      await this.patch(
+        id,
+        (production) => {
+          const asset = assetAt(production, target)
+          if (!asset) return
+          asset.status = 'failed'
+          asset.error = err.message
+        },
+        { quiet: true }
+      )
     }
   }
 
@@ -487,9 +502,13 @@ export class Producer {
     if (!production || !assetAt(production, target))
       throw Object.assign(new Error(tr('找不到这张图')), { status: 404 })
     this.assets.add(key)
-    await this.patch(id, (next) => {
-      assetAt(next, target).status = 'running'
-    })
+    await this.patch(
+      id,
+      (next) => {
+        assetAt(next, target).status = 'running'
+      },
+      { quiet: true }
+    )
     this.renderAsset(id, target, settings)
       .catch(() => {})
       .finally(() => this.assets.delete(key))

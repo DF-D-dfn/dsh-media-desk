@@ -51,20 +51,24 @@ export function useDesk(selector) {
   return React.useSyncExternalStore(subscribe, () => selector(snapshot))
 }
 
-async function request(path, body) {
+async function request(path, body, { ifNoneMatch } = {}) {
+  const headers = { 'x-media-desk-lang': lang() }
+  if (ifNoneMatch) headers['if-none-match'] = ifNoneMatch
   const res = await fetch(
     BASE + path,
     body === undefined
-      ? { headers: { 'x-media-desk-lang': lang() } }
+      ? { headers }
       : {
           method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-media-desk-lang': lang() },
+          headers: { ...headers, 'content-type': 'application/json' },
           body: JSON.stringify(body),
         }
   )
+  // 内容没变，服务端只回 304：沿用本地已有数据，不重复解析
+  if (res.status === 304) return { notModified: true, etag: res.headers.get('etag') }
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(data.error || t('请求失败（{status}）', { status: res.status }))
-  return data
+  return { ...data, etag: res.headers.get('etag') }
 }
 
 let toastTimer = null
@@ -78,21 +82,24 @@ export function report(err) {
   toast(err.message || String(err), { error: true })
 }
 
+let stateEtag = null
 export async function loadDesk() {
   try {
     // 先读设置拿到语言偏好，示例数据按这个语言返回
     const settings = await request('settings')
     setLanguagePreference(settings.language)
-    const data = await request('state')
-    setDesk({
-      settings,
-      state: data.state,
-      model: data.model,
-      modelOk: data.modelOk,
-      modelError: data.modelError,
-      canUndo: data.canUndo,
-      error: null,
-    })
+    const data = await request('state', undefined, { ifNoneMatch: stateEtag })
+    stateEtag = data.etag ?? null
+    if (!data.notModified)
+      setDesk({
+        settings,
+        state: data.state,
+        model: data.model,
+        modelOk: data.modelOk,
+        modelError: data.modelError,
+        canUndo: data.canUndo,
+        error: null,
+      })
   } catch (err) {
     setDesk({ error: err.message })
   }
@@ -173,16 +180,22 @@ function mergeProduction(id, production, status) {
   }))
 }
 
-/** 轮询进度，返回停止函数。 */
+/** 轮询进度，返回停止函数。内容没变时服务端回 304，不重复传整份成稿。 */
 export function watchProduction(id) {
   let stopped = false
+  let etag = null
   const tick = async () => {
     while (!stopped) {
       try {
-        const data = await request(`production?id=${encodeURIComponent(id)}`)
+        const data = await request(`production?id=${encodeURIComponent(id)}`, undefined, {
+          ifNoneMatch: etag,
+        })
         if (stopped) return
-        setDesk((s) => ({ live: { ...s.live, [id]: data.live } }))
-        if (data.production) mergeProduction(id, data.production, data.status)
+        etag = data.etag ?? null
+        if (!data.notModified) {
+          setDesk((s) => ({ live: { ...s.live, [id]: data.live } }))
+          if (data.production) mergeProduction(id, data.production, data.status)
+        }
       } catch {
         // 连接抖动时下一轮再试
       }
