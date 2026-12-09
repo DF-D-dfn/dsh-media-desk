@@ -1,8 +1,14 @@
-// 持久化：$DSH_HOME/media-desk/state.json。桌面端和 Web 端读同一份数据。
-// 两个 Host 进程可能同时运行，所以每次写入前都按 mtime 判断是否需要重读。
-import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
+// 持久化：$DSH_HOME/media-desk/state.db（SQLite）。
+// 状态文档整体存在 meta 表里（撤销要做三方合并，需要整份前后快照，按行拆表反而丢掉通用性）；
+// 撤销历史存在 undo 表里，重启后仍然可撤。老版 state.json 首次运行时自动搬进库，原文件改名保留。
+// 桌面端和 Web 端读同一份数据：每次操作前比对版本号，发现新版本就重新加载；
+// 写入放在事务里，配合 WAL，两个进程同时写也不会互相覆盖。
+// 连接按操作即开即用：SQLite 开连接是微秒级开销，换来的是不长期占着文件句柄（Windows 上删目录不会被卡住）。
+import { mkdirSync, readFileSync, renameSync } from 'node:fs'
+import { mkdir } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { buildSeed, migrateState } from './seed.js'
 
 const MAX_UNDO = 30
@@ -67,42 +73,120 @@ export function dshHome(env = process.env) {
 export class Store {
   constructor(root = join(dshHome(), 'media-desk')) {
     this.root = root
-    this.file = join(root, 'state.json')
+    this.dbFile = join(root, 'state.db')
     this.filesDir = join(root, 'files')
     this.state = null
-    this.mtimeMs = 0
+    this.version = 0 // 0 表示还没从库里加载过
     this.undo = []
     this.queue = Promise.resolve()
+    this.db = null
+  }
+
+  openDb() {
+    if (this.db) return this.db
+    mkdirSync(this.root, { recursive: true })
+    const db = new DatabaseSync(this.dbFile)
+    db.exec('PRAGMA journal_mode = WAL')
+    db.exec('PRAGMA busy_timeout = 5000')
+    db.exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)')
+    db.exec(
+      'CREATE TABLE IF NOT EXISTS undo (seq INTEGER PRIMARY KEY, label TEXT NOT NULL, before TEXT NOT NULL, after TEXT NOT NULL)'
+    )
+    this.db = db
+    this.importLegacy()
+    return db
+  }
+
+  close() {
+    if (!this.db) return
+    try {
+      this.db.close()
+    } catch {}
+    this.db = null
+  }
+
+  /** 老版本的 state.json 自动搬进库；原文件改名保留，不删用户数据。 */
+  importLegacy() {
+    const db = this.db
+    if (db.prepare("SELECT value FROM meta WHERE key = 'state'").get()) return
+    const legacy = join(this.root, 'state.json')
+    let raw = null
+    try {
+      raw = readFileSync(legacy, 'utf8')
+    } catch (err) {
+      if (err.code !== 'ENOENT') throw err
+    }
+    const state = raw === null ? buildSeed(new Date()) : migrateState(JSON.parse(raw))
+    const put = db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)')
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      put.run('state', JSON.stringify(state))
+      put.run('version', '1')
+      db.exec('COMMIT')
+    } catch (err) {
+      try {
+        db.exec('ROLLBACK')
+      } catch {}
+      throw err
+    }
+    if (raw !== null) {
+      try {
+        renameSync(legacy, `${legacy}.migrated`)
+      } catch {}
+    }
   }
 
   async refresh() {
     await mkdir(this.filesDir, { recursive: true })
-    let info = null
+    const db = this.openDb()
+    const row = db.prepare("SELECT value FROM meta WHERE key = 'version'").get()
+    const version = row ? Number(row.value) : 0
+    if (this.state !== null && version === this.version) return
+    const doc = db.prepare("SELECT value FROM meta WHERE key = 'state'").get()
+    this.state = migrateState(JSON.parse(doc.value))
+    this.version = version
+    // 撤销历史跟着库走：另一个进程的写入也会把它的撤销记录带过来
+    this.undo = db
+      .prepare('SELECT label, before, after FROM undo ORDER BY seq')
+      .all()
+      .map((entry) => ({ label: entry.label, before: entry.before, after: entry.after }))
+  }
+
+  persist() {
+    const db = this.db
+    const next = this.version + 1
+    const put = db.prepare(
+      'INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
+    )
+    const addUndo = db.prepare('INSERT INTO undo (seq, label, before, after) VALUES (?, ?, ?, ?)')
+    db.exec('BEGIN IMMEDIATE')
     try {
-      info = await stat(this.file)
+      put.run('state', JSON.stringify(this.state))
+      put.run('version', String(next))
+      db.prepare('DELETE FROM undo').run()
+      this.undo.forEach((entry, index) =>
+        addUndo.run(index + 1, entry.label, entry.before, entry.after)
+      )
+      db.exec('COMMIT')
+      this.version = next
     } catch (err) {
-      if (err.code !== 'ENOENT') throw err
+      try {
+        db.exec('ROLLBACK')
+      } catch {}
+      throw err
     }
-    if (!info) {
-      this.state = buildSeed(new Date())
-      await this.persist()
-      return
-    }
-    if (this.state && info.mtimeMs === this.mtimeMs) return
-    this.state = migrateState(JSON.parse(await readFile(this.file, 'utf8')))
-    this.mtimeMs = info.mtimeMs
   }
 
-  async persist() {
-    const tmp = `${this.file}.${process.pid}.tmp`
-    await writeFile(tmp, JSON.stringify(this.state))
-    await rename(tmp, this.file)
-    this.mtimeMs = (await stat(this.file)).mtimeMs
-  }
-
-  /** 串行执行，避免同一进程内的并发写互相覆盖。 */
+  /** 串行执行，避免同一进程内的并发写互相覆盖；每个操作结束后释放数据库连接。 */
   run(task) {
-    const next = this.queue.then(task, task)
+    const step = async () => {
+      try {
+        return await task()
+      } finally {
+        this.close()
+      }
+    }
+    const next = this.queue.then(step, step)
     this.queue = next.catch(() => {})
     return next
   }
@@ -133,18 +217,18 @@ export class Store {
           if (this.undo.length > MAX_UNDO) this.undo.shift()
         }
       }
-      await this.persist()
+      this.persist()
       return result
     })
   }
 
   undoLast() {
     return this.run(async () => {
+      await this.refresh()
       const entry = this.undo.pop()
       if (!entry) return null
-      await this.refresh()
       this.state = revertChange(JSON.parse(entry.before), JSON.parse(entry.after), this.state)
-      await this.persist()
+      this.persist()
       return entry.label
     })
   }
